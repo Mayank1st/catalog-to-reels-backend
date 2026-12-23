@@ -6,7 +6,7 @@ from app.core.config import settings
 
 
 def _connect() -> sqlite3.Connection:
-    con = sqlite3.connect(settings.data_dir / "app.db", timeout=30, isolation_level=None)
+    con = sqlite3.connect(settings.database_url.removeprefix("sqlite:///"), timeout=30, isolation_level=None)
     con.row_factory = sqlite3.Row
     return con
 

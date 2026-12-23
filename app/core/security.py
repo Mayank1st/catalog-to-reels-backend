@@ -1,27 +1,29 @@
 """Password hashes, the key that signs the session cookie, and the one-time token of the start form."""
-import hashlib
 import secrets
 from functools import cache
 
+import bcrypt
 from itsdangerous import BadSignature, URLSafeSerializer
 
 from app.core.config import settings
 
+BCRYPT_ROUNDS = 12  # one more makes a hash take twice as long
+BCRYPT_MAX_BYTES = 72
+
 
 # ---------- Passwords ----------
 
-def hash_password(password: str, salt: str | None = None) -> str:
-    """Returns "salt$hash". A new password gets a new random salt."""
-    if salt is None:
-        salt = secrets.token_hex(16)
-    digest = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=2**14, r=8, p=1)
-    return f"{salt}${digest.hex()}"
+def hash_password(password: str) -> str:
+    """bcrypt puts the cost and a new random salt inside the hash, so one column holds everything."""
+    salt = bcrypt.gensalt(rounds=BCRYPT_ROUNDS)
+    return bcrypt.hashpw(password.encode(), salt).decode()
 
 
-def is_password_correct(password: str, stored: str) -> bool:
-    """Hash the typed password with the stored salt, and compare the two."""
-    salt = stored.split("$")[0]
-    return secrets.compare_digest(hash_password(password, salt), stored)
+def is_password_correct(password: str, password_hash: str) -> bool:
+    password_bytes = password.encode()
+    if len(password_bytes) > BCRYPT_MAX_BYTES:
+        return False  # bcrypt refuses longer passwords
+    return bcrypt.checkpw(password_bytes, password_hash.encode())
 
 
 # ---------- Session cookie ----------

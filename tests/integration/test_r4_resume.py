@@ -44,6 +44,7 @@ class Server:
         environment = {
             **os.environ,
             "DATA_DIR": str(settings.data_dir),
+            "DATABASE_URL": settings.database_url,
             "FAKE_DELAY": "0.3",  # slow enough to kill it in the middle of something
         }
         self.process = subprocess.Popen(command, env=environment)

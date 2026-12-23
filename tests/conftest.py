@@ -22,7 +22,9 @@ def ignore_env_file() -> None:
         if "=" in line and not line.startswith("#"):
             name = line.split("=")[0]
             os.environ[name] = ""
-    os.environ["DATA_DIR"] = tempfile.mkdtemp()
+    test_folder = tempfile.mkdtemp()
+    os.environ["DATA_DIR"] = test_folder
+    os.environ["DATABASE_URL"] = f"sqlite:///{test_folder}/db.sqlite"  # never the real database
     os.environ["AI_MODE"] = "fake"
     os.environ["FAKE_DELAY"] = "0"
 
@@ -32,6 +34,7 @@ ignore_env_file()  # must run before the app is imported, because the app reads 
 import fast_media  # noqa: E402
 import pytest  # noqa: E402
 import sql  # noqa: E402
+from app.core import security  # noqa: E402
 from app.core.config import settings  # noqa: E402
 from app.db.init import init_database  # noqa: E402
 from app.integrations import fakes, mock_shop, photos  # noqa: E402
@@ -52,6 +55,8 @@ def fresh_app(tmp_path, monkeypatch):
     """Every test gets its own database, files and fakes, and waits for its background work to end."""
     threads_before = set(threading.enumerate())
     monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(settings, "database_url", f"sqlite:///{tmp_path}/db.sqlite")
+    monkeypatch.setattr(security, "BCRYPT_ROUNDS", 4)  # the quickest that bcrypt allows
     monkeypatch.setattr(ledger, "BACKOFF", (0.01, 0.02))  # hardly any waiting
 
     fake_text = fakes.FakeText()

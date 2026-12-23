@@ -5,7 +5,6 @@
 """
 from contextlib import contextmanager
 from functools import cache
-from pathlib import Path
 from typing import Iterator
 
 from sqlalchemy import Engine, NullPool, create_engine, event
@@ -31,10 +30,10 @@ def _begin_transaction(connection) -> None:
 
 
 @cache
-def _create_engine(file: Path) -> Engine:
+def _create_engine(database_url: str) -> Engine:
     """NullPool: every session opens its own short connection, so threads never share one."""
     engine = create_engine(
-        f"sqlite:///{file}",
+        database_url,
         poolclass=NullPool,
         connect_args={"timeout": 30},  # wait up to 30 s for another thread's write to end
     )
@@ -44,7 +43,7 @@ def _create_engine(file: Path) -> Engine:
 
 
 def get_engine(write: bool = False) -> Engine:
-    engine = _create_engine(settings.data_dir / "app.db")
+    engine = _create_engine(settings.database_url)
     return engine.execution_options(write=write)
 
 

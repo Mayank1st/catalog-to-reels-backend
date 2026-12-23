@@ -3,6 +3,7 @@ uvicorn==0.58.0
 httpx==0.29.0
 python-multipart==0.0.37
 itsdangerous==2.2.0
+bcrypt==5.1.0
 pydantic==2.14.4
 pydantic-settings==2.16.4
 sqlalchemy==2.0.59

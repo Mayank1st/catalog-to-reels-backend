@@ -22,7 +22,8 @@ class Settings(BaseSettings):
     text_reasoning: str = "low"
     vision_reasoning: str = "none"
 
-    data_dir: Path = ROOT / "data"
+    database_url: str = f"sqlite:///{ROOT / 'db.sqlite'}"
+    data_dir: Path = ROOT / "data"  # photos, clips and finished reels
     fake_delay: float = 1.0
 
     # Free limits, kept below what the providers allow

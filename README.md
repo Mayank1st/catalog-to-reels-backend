@@ -10,7 +10,83 @@ Runs on one computer, for $0. **This repo is the backend and the starting point.
 
 *Both screenshots are from fake AI mode, so the agents' answers and the video clips in them are stand-ins.*
 
-## Run it
+## Run it step by step
+
+| Needs | Version |
+|---|---|
+| Python | 3.13 |
+| Node | 22 or newer |
+| ffmpeg | any recent version |
+| git | only if the frontend folder is not already next to this one |
+
+For development. The backend and the frontend each run in their own terminal, and both reload when you save a file.
+
+### Backend
+
+**1. Get the code**
+
+```bash
+git clone https://github.com/Mayank1st/catalog-to-reels-backend.git
+```
+
+```bash
+cd catalog-to-reels-backend
+```
+
+**2. Create a virtual environment**
+
+```bash
+python3.13 -m venv .venv
+```
+
+**3. Activate it.** Do this again in every new terminal.
+
+```bash
+source .venv/bin/activate
+```
+
+**4. Install the packages**
+
+```bash
+pip install -r requirements.txt
+```
+
+**5. Create the settings file.** It starts in fake AI mode, so no key is needed.
+
+```bash
+cp .env.example .env
+```
+
+**6. Download the voice and word-timing models.** Once, about 500 MB.
+
+```bash
+python scripts/setup_models.py
+```
+
+**7. Start the server.** It creates the database, `db.sqlite` in this folder, and the two demo logins by itself.
+
+```bash
+uvicorn app.main:app --reload --reload-dir app --port 8000
+```
+
+The API is now on http://localhost:8000, and its docs are on http://localhost:8000/docs.
+
+Next time, only steps 3 and 7 are needed. For a live batch, leave out `--reload`, because saving a file restarts the server.
+
+### Frontend
+
+Open a second terminal and follow the steps in the [frontend README](https://github.com/Mayank1st/catalog-to-reels-frontend#run-it-step-by-step). Then open http://localhost:3000.
+
+### Log in
+
+| Brand | Username | Password |
+|---|---|---|
+| Pinecrate | `pinecrate` | `pinecrate-demo` |
+| Lowtide | `lowtide` | `lowtide-demo` |
+
+## Or run it with one command
+
+This does all the steps above and starts both parts.
 
 ```bash
 git clone https://github.com/Mayank1st/catalog-to-reels-backend.git
@@ -20,14 +96,9 @@ cd catalog-to-reels-backend
 
 Then open http://localhost:3000 and log in as `pinecrate` / `pinecrate-demo` or `lowtide` / `lowtide-demo`.
 
-| Needs | Version |
-|---|---|
-| Python | 3.13 |
-| Node | 22 or newer |
-| ffmpeg | any recent version |
-| git | only if the frontend folder is not already next to this one |
-
 The first run installs packages, downloads the voice and word-timing models (about 500 MB) and builds the web app. Later runs start in seconds. `run.sh` uses the folder `../catalog-to-reels-frontend`, and clones it there from `FRONTEND_REPO` if it is missing. `./run.sh api` starts only the API. If a port is taken, set `API_PORT` or `WEB_PORT` in `.env`.
+
+## Fake and live mode
 
 **It starts in fake AI mode.** No key is needed and no AI service is called. The voice, word timings, captions, music and editing are real; the agents' answers and the "video" clips are stand-ins, labelled in the app, in the log, inside each reel and in the file name.
 
@@ -49,6 +120,7 @@ Live mode sends product photos to Groq and to a public Hugging Face Space. Use d
 |---|---|
 | FastAPI and plain Python threads | One process. The steps are ordinary code that can be read from top to bottom, with no queue or agent framework |
 | SQLite, through SQLAlchemy 2.0 | One file and nothing to install. Its write lock is what makes the budget hold when shots run at once, so every write begins with `BEGIN IMMEDIATE` ([session.py](app/db/session.py)) |
+| bcrypt | Passwords are saved only as a slow, salted hash |
 | Alembic | Every change to the tables is a numbered file. The app applies new ones when it starts |
 | Pydantic | Every request, reply, agent answer and setting is a checked type before any code acts on it |
 | Groq: `gpt-oss-120b` for text, `qwen3.8-27b` for pictures | Free, fast, and answers in a fixed schema. Any OpenAI-compatible service can replace it from `.env` |
@@ -181,7 +253,7 @@ After a change in `app/models`, make its migration. The app applies it at the ne
 
 | File | Shows |
 |---|---|
-| [evidence/tests.txt](evidence/tests.txt) | Output of all 136 tests, rules 1 to 5 included |
+| [evidence/tests.txt](evidence/tests.txt) | Output of all 139 tests, rules 1 to 5 included |
 | [evidence/sample_reel_FAKE.mp4](evidence/sample_reel_FAKE.mp4) | One finished reel from fake AI mode: real voice, captions, music and editing, no AI video |
 | [evidence/five_reels_FAKE_frames.jpg](evidence/five_reels_FAKE_frames.jpg) | One frame a second from the five reels of a fake-mode batch |
 | [evidence/crash_and_resume.txt](evidence/crash_and_resume.txt) | Log of a backend killed in the middle of a clip, then resumed. No clip was sent twice |
