@@ -48,8 +48,9 @@ Live mode sends product photos to Groq and to a public Hugging Face Space. Use d
 | Choice | Why |
 |---|---|
 | FastAPI and plain Python threads | One process. The steps are ordinary code that can be read from top to bottom, with no queue or agent framework |
-| SQLite | One file and nothing to install. Its write lock is what makes the budget hold when shots run at once |
-| Pydantic | Every agent answer is a checked type before any code acts on it |
+| SQLite, through SQLAlchemy 2.0 | One file and nothing to install. Its write lock is what makes the budget hold when shots run at once, so every write begins with `BEGIN IMMEDIATE` ([session.py](app/db/session.py)) |
+| Alembic | Every change to the tables is a numbered file. The app applies new ones when it starts |
+| Pydantic | Every request, reply, agent answer and setting is a checked type before any code acts on it |
 | Groq: `gpt-oss-120b` for text, `qwen3.8-27b` for pictures | Free, fast, and answers in a fixed schema. Any OpenAI-compatible service can replace it from `.env` |
 | Wan 2.2 on a public Hugging Face Space | Real image-to-video for $0: about 6 clips a day |
 | Kokoro and Whisper, on this computer | Voice and word timings with no quota |
@@ -89,15 +90,29 @@ flowchart TD
 | Budget | Motion value, drift risk and a wish per shot | Sorts by value minus risk and grants the best 3. **The model ranks; code spends** |
 | Critic | Shape, colour, logo, added objects | Anything short of a clean pass is not a pass |
 
-| File | Holds |
-|---|---|
-| `backend/ledger.py` | One door for every AI call: budget, duplicates, retries, log |
-| `backend/worker.py` | The steps of a batch, a reel, a shot and a redo |
-| `backend/agents.py` | Prompts, answer types and checks |
-| `backend/providers.py`, `fakes.py` | The agents' models (Groq, or any OpenAI-compatible service) and Wan over HTTP, and their stand-ins |
-| `backend/render.py`, `audio.py` | Pictures, motion, captions, final edit; voice, timings, music |
-| `backend/catalog.py` | The two importers and the product cut-out |
-| `backend/main.py`, `db.py` | The API; tables and transactions |
+## Folders
+
+```
+app/
+  main.py          puts the app together
+  api/             deps (session, user, brand), errors, v1/routes: one file per kind of thing
+  schemas/         what requests and replies look like
+  services/        the rules: auth, catalog, batch, review, ledger, and progress (what the workers save)
+  repositories/    the only place with queries
+  models/          the tables
+  workers/         background work: runner, catalog import, batch, reel, shot
+  agents/          planner, director, budget, critic; their prompts and answer types
+  integrations/    the agents' model (Groq), Wan video, mock.shop, photo downloads, and the fakes
+  media/           cut-out, set, frames, captions, voice, music, final edit
+  db/              connections and transactions, start-up, demo users
+  core/            settings, security, exceptions, logging, clock, price format
+migrations/        Alembic
+tests/             unit, integration
+```
+
+A request goes route -> service -> repository -> model. Workers call services, agents, media and integrations. `tests/unit/test_layers.py` fails if a file reaches past its neighbour.
+
+**Start reading here:** [ledger.py](app/services/ledger.py), the one door for every AI call (budget, duplicates, retries, log), then [workers/batch.py](app/workers/batch.py), the steps of a batch from top to bottom.
 
 ## Settings
 
@@ -128,7 +143,7 @@ The login cookie decides the brand. Anything of another brand is a 404.
 | `GET /api/quota` | What is left of the free limits |
 | `GET /api/reels/{id}/video`, `/api/products/{id}/photo`, `/api/products/{id}/cutout`, `/api/critic-results/{id}/frames/{1-5}` | Files |
 
-**Where the contract lives:** the replies are built by hand in `backend/main.py`, and the frontend's `lib/types.ts` describes the same shapes by hand. This repo decides; change both together. `backend/render.py` and the frontend's `reel-frame.tsx` and `use-tone.ts` also share the numbers that place the product, so the preview looks like the reel.
+**Where the contract lives:** in `app/schemas`. With the app running, http://localhost:8000/docs shows every request, reply and error. The frontend's `lib/types.ts` describes the same shapes by hand. This repo decides; change both together. `app/media/stage.py`, `app/media/captions.py` and the frontend's `reel-frame.tsx` and `use-tone.ts` also share the numbers that place the product, so the preview looks like the reel.
 
 ## The rules, and where they are proven
 
@@ -146,13 +161,19 @@ The login cookie decides the brand. Anything of another brand is a 404.
 .venv/bin/python -m pytest
 ```
 
-Tests use the fakes and tiny media, so they spend no quota.
+The rule tests are in `tests/integration`. Tests use the fakes and tiny media, so they spend no quota.
+
+After a change in `app/models`, make its migration. The app applies it at the next start:
+
+```bash
+.venv/bin/python -m alembic revision --autogenerate -m "what changed"
+```
 
 ## Evidence
 
 | File | Shows |
 |---|---|
-| [evidence/tests.txt](evidence/tests.txt) | Output of all 122 tests, rules 1 to 5 included |
+| [evidence/tests.txt](evidence/tests.txt) | Output of all 136 tests, rules 1 to 5 included |
 | [evidence/sample_reel_FAKE.mp4](evidence/sample_reel_FAKE.mp4) | One finished reel from fake AI mode: real voice, captions, music and editing, no AI video |
 | [evidence/five_reels_FAKE_frames.jpg](evidence/five_reels_FAKE_frames.jpg) | One frame a second from the five reels of a fake-mode batch |
 | [evidence/crash_and_resume.txt](evidence/crash_and_resume.txt) | Log of a backend killed in the middle of a clip, then resumed. No clip was sent twice |
@@ -184,4 +205,4 @@ The five live reels and the live critic example are added after the first live b
 
 ## Credits
 
-Voice: Kokoro (Apache 2.0). Word timings: Whisper, through faster-whisper (MIT). Video: Wan 2.2 (Apache 2.0). Font: Archivo (Open Font License, in `assets/fonts`). Photos: mock.shop. The music is generated by `backend/audio.py`.
+Voice: Kokoro (Apache 2.0). Word timings: Whisper, through faster-whisper (MIT). Video: Wan 2.2 (Apache 2.0). Font: Archivo (Open Font License, in `assets/fonts`). Photos: mock.shop. The music is generated by `app/media/music.py`.

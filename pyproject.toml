@@ -1,0 +1,9 @@
+[project]
+name = "catalog-to-reels-backend"
+version = "1.0.0"
+description = "Turns a brand's product catalog into short vertical video ads"
+requires-python = ">=3.13"
+dynamic = ["dependencies"]  # pinned in requirements.txt
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -11,30 +11,32 @@
 """
 import sys
 
-from common import CLIP, PHOTO, PRODUCT, config, scope
+from common import CLIP, PHOTO, PRODUCT, caller, settings
 
-from backend import agents, providers, render
-from backend.catalog import card, cut_out
-from backend.ledger import CallFailed, call
+from app.agents import budget, critic
+from app.core.exceptions import CallFailed
+from app.integrations import llm, video
+from app.media import cutout, ffmpeg, frames
+from app.media.stage import Stage
 
-if config.MODE != "live":
+if settings.ai_mode != "live":
     sys.exit("Set AI_MODE=live and both keys in .env first.")
 folder = CLIP.parent
 folder.mkdir(exist_ok=True)
 work = folder / "photo.jpg"
 work.write_bytes(PHOTO.read_bytes())
-stage = render.Stage(cut_out(work) or card(work), "hero")
+stage = Stage(cutout.cut_out(work) or cutout.card(work), "hero")
 try:
-    render.cheap_clip(stage, "zoom_in", 3.5, folder / "unchanged.mp4")
-    frames = render.critic_frames(folder / "unchanged.mp4", folder / "frames")
-    verdict = agents.criticise("live", scope("check-vision"), PRODUCT["title"], "cheap", "hero", PHOTO, frames)
-    print(f"OK vision ({config.VISION_MODEL}): an unchanged product was judged {verdict.verdict!r}")
-    print(f"   Groq says {providers.Text.left or 'nothing about'} tokens are left this minute. If that is more than 4000, it counts pictures by size as we do:"
+    frames.cheap_clip(stage, "zoom_in", 3.5, folder / "unchanged.mp4")
+    pictures = frames.critic_frames(folder / "unchanged.mp4", folder / "frames")
+    verdict = critic.criticise("live", caller("check-vision"), PRODUCT["title"], "cheap", "hero", PHOTO, pictures)
+    print(f"OK vision ({settings.vision_model}): an unchanged product was judged {verdict.verdict!r}")
+    print(f"   Groq says {llm.Text.left or 'nothing about'} tokens are left this minute. If that is more than 4000, it counts pictures by size as we do:"
           "\n   set VISION_TOKENS_PER_MINUTE=7800 in .env, and a batch takes about 10 minutes instead of 18.")
     shot = {"shot_id": 1, "product_rank": 1, "product": PRODUCT["title"], "description": PRODUCT["description"], "tags": PRODUCT["tags"], "role": "hero",
             "on_screen_text": "Comfortable fit", "motion_prompt": "Slow push-in, the shoes stay still.", "cheap_motion": "zoom_in"}
-    decision = agents.budget("live", scope("check-text"), [shot], config.VIDEO_UNITS_PER_DAY)[0]
-    print(f"OK text ({config.TEXT_MODEL}): {decision.reason}")
+    decision = budget.score("live", caller("check-text"), [shot], settings.video_units_per_day)[0]
+    print(f"OK text ({settings.text_model}): {decision.reason}")
 except CallFailed as e:
     sys.exit(f"FAILED groq: {e}\nNo video clip was spent.")
 ok = True
@@ -43,15 +45,15 @@ if "groq" in sys.argv:
 elif CLIP.exists() and "new-clip" not in sys.argv:
     print(f"OK huggingface: keeping the clip already saved at {CLIP}. No clip spent. To spend one more, add: new-clip")
 else:
-    wan = providers.Wan()
-    render.video_still(stage, folder / "still.jpg")
+    wan = video.Wan()
+    frames.video_still(stage, folder / "still.jpg")
 
     def make(job):
         wan.generate(folder / "still.jpg", "Slow push-in, soft light moves across the shoes, the shoes stay still, empty studio.", 7, CLIP, job)
-        return {"seconds": render.probe(CLIP)}, None
+        return {"seconds": ffmpeg.probe(CLIP)}, None
 
     try:
-        result = call(scope("check"), "video", wan.provider, wan.model, config.CLIP_UNITS, wan.limits, make, scarce=True)
+        result = caller("check")("video", wan.provider, wan.model, settings.clip_units, wan.limits, make, scarce=True)
         print(f"OK huggingface: {result['seconds']} s clip at {CLIP}")
     except CallFailed as e:
         ok = False

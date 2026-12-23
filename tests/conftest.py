@@ -12,27 +12,32 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 os.environ.update({line.split("=")[0]: "" for line in (ROOT / ".env.example").read_text().splitlines() if "=" in line and line[0] != "#"})
 os.environ.update(DATA_DIR=tempfile.mkdtemp(), AI_MODE="fake", FAKE_DELAY="0")
 
-import backend.main  # noqa: E402
 import fast_media  # noqa: E402
 import pytest  # noqa: E402
-from backend import catalog, config, db, fakes, ledger  # noqa: E402
+import sql  # noqa: E402
+from app.core.config import settings  # noqa: E402
+from app.db.init import init  # noqa: E402
+from app.integrations import fakes, mock_shop, photos  # noqa: E402
+from app.main import app  # noqa: E402
+from app.media import cutout  # noqa: E402
+from app.services import catalog, ledger  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-real = {m: dict(vars(getattr(backend, m))) for m in ("audio", "catalog", "render")}
-fast_media.install(backend)
+real = {"cut_out": cutout.cut_out, "card": cutout.card, "fetch": photos.fetch}  # for the tests of these three
+fast_media.install()
 
 
 @pytest.fixture(autouse=True)
 def fresh(tmp_path, monkeypatch):
     """Every test gets its own database, files and providers, and waits for its own background work to end."""
     before = set(threading.enumerate())
-    monkeypatch.setattr(config, "DATA", tmp_path)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
     monkeypatch.setattr(ledger, "BACKOFF", (0.01, 0.02))
     text = fakes.FakeText()
     text.drift_once = False
     monkeypatch.setattr(fakes, "text", text)
     monkeypatch.setattr(fakes, "video", fakes.FakeVideo())
-    db.init()
+    init()
     yield
     for thread in set(threading.enumerate()) - before:
         thread.join(20)
@@ -40,16 +45,16 @@ def fresh(tmp_path, monkeypatch):
 
 
 def login(name: str) -> TestClient:
-    client = TestClient(backend.main.app)
+    client = TestClient(app)
     assert client.post("/api/login", json={"username": name, "password": f"{name}-demo"}).status_code == 200
     return client
 
 
 def fill(brand: int) -> None:
     """Import the recorded mock.shop reply."""
-    products = catalog.parse_mock_shop(json.loads((ROOT / "fixtures" / "mock_shop.json").read_text()))
-    assert catalog.begin(brand, "fixture", lambda: (products, []))
-    until(lambda: db.one("SELECT state FROM imports WHERE brand_id = ?", brand)["state"] == "done")
+    products = mock_shop.parse(json.loads((ROOT / "fixtures" / "mock_shop.json").read_text()))
+    catalog.begin(brand, "fixture", lambda: (products, []))
+    until(lambda: sql.one("SELECT state FROM imports WHERE brand_id = ?", brand)["state"] == "done")
 
 
 def until(ready, seconds: float = 20):
@@ -73,7 +78,7 @@ def finished(client, batch_id: str) -> dict:
 
 def provider_calls(kind: str | None = None) -> list[dict]:
     """What the fakes were really asked to do, written by the fakes themselves."""
-    path = config.DATA / "fake_calls.jsonl"
+    path = settings.data_dir / "fake_calls.jsonl"
     calls = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
     return [c for c in calls if kind in (None, c["kind"])]
 

@@ -23,7 +23,7 @@ cmp -s requirements.txt .venv/installed.txt || { .venv/bin/python -m pip install
 .venv/bin/python scripts/setup_models.py
 
 free() { .venv/bin/python -c 'import socket,sys; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(("127.0.0.1", int(sys.argv[1])))' "$1" 2>/dev/null || stop "port $1 is in use. Set $2 in .env"; }
-api() { exec .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port "$API_PORT" --no-access-log; }
+api() { exec .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port "$API_PORT" --no-access-log; }
 free "$API_PORT" API_PORT
 if [ "${1:-}" = api ]; then api; fi
 

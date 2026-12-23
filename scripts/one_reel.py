@@ -7,35 +7,43 @@ Uses at most 1 video clip, and none if check_providers.py has already made one. 
 import shutil
 import sys
 
-from common import CLIP, PHOTO, PRODUCT, config, db, script_brand
+from common import CLIP, PHOTO, PRODUCT, now, script_brand, settings, write
 
-config.VIDEO_SHOTS_PER_BATCH, config.VIDEO_REDOS_PER_BATCH = 1, 0  # before the budget agent's rules are read
-from backend import worker  # noqa: E402
-from backend.catalog import card, cut_out  # noqa: E402
+settings.video_shots_per_batch, settings.video_redos_per_batch = 1, 0  # before the budget agent's rules are read
+from sqlalchemy import func, select  # noqa: E402
+
+from app.db.session import read  # noqa: E402
+from app.media import cutout  # noqa: E402
+from app.models import AiCall, Batch, Product, Reel  # noqa: E402
+from app.services import progress  # noqa: E402
+from app.workers.batch import direct, run_batch  # noqa: E402
 
 brand = script_brand()
-photo = config.DATA / "photos" / "one-reel.jpg"
+photo = settings.data_dir / "photos" / "one-reel.jpg"
 photo.parent.mkdir(exist_ok=True)
 shutil.copy(PHOTO, photo)
-cut = cut_out(photo) or card(photo)
-with db.write() as con:
-    n = con.execute("SELECT COUNT(*) FROM batches").fetchone()[0] + 1
-    product = con.execute(
-        "INSERT INTO products (brand_id, source_id, title, description, price, currency, tags, published_at, available, photo_path, photo_hash, photo_size,"
-        " cutout_path, import_id) VALUES (?, ?, ?, ?, ?, ?, ?, '2023-02-03', 1, ?, 'fixture', '1400x1400', ?, 0)",
-        (brand, f"one-reel-{n}", *(PRODUCT[k] for k in ("title", "description", "price", "currency", "tags")), str(photo), str(cut))).lastrowid
-    batch = con.execute("INSERT INTO batches (brand_id, idem_key, mode, state, started_at) VALUES (?, ?, ?, 'directing', ?)", (brand, f"one-{n}", config.MODE, db.now())).lastrowid
-    reel = con.execute("INSERT INTO reels (brand_id, batch_id, product_id, rank, reason) VALUES (?, ?, ?, 1, 'fixture')", (brand, batch, product)).lastrowid
-if config.MODE == "live" and CLIP.exists():
-    row = db.one("SELECT * FROM batches WHERE id = ?", batch)
-    worker._direct(row)
-    db.run("UPDATE shots SET decision = 'cheap', decision_reason = 'One clip only, and the hero has it.' WHERE reel_id = ?", reel)
-    db.run("UPDATE shots SET decision = 'video', decision_reason = 'Reuses the clip made by check_providers.py.', clip_path = ? WHERE reel_id = ? AND role = 'hero'",
-           str(CLIP), reel)
+cut = cutout.cut_out(photo) or cutout.card(photo)
+with write() as db:
+    n = db.scalar(select(func.count(Batch.id))) + 1
+    product = Product(**PRODUCT, brand_id=brand, source_id=f"one-reel-{n}", published_at="2023-02-03", available=True, photo_path=str(photo),
+                      photo_hash="fixture", photo_size="1400x1400", cutout_path=str(cut), import_id=0)
+    batch = Batch(brand_id=brand, idem_key=f"one-{n}", mode=settings.ai_mode, state="directing", started_at=now())
+    db.add_all([product, batch])
+    db.flush()
+    reel = Reel(brand_id=brand, batch_id=batch.id, product_id=product.id, rank=1, reason="fixture")
+    db.add(reel)
+if settings.ai_mode == "live" and CLIP.exists():
+    direct(batch)
+    for shot in progress.latest_shots(reel):
+        if shot.role == "hero":
+            progress.set_shot(shot, decision="video", decision_reason="Reuses the clip made by check_providers.py.", clip_path=str(CLIP))
+        else:
+            progress.set_shot(shot, decision="cheap", decision_reason="One clip only, and the hero has it.")
     print(f"Reusing {CLIP}, so no video clip is spent.")
-worker.run_batch(batch)
-r = db.one("SELECT * FROM reels WHERE id = ?", reel)
-print(f"mode={config.MODE} state={r['state']} error={r['error']}\nfile={r['file_path']}")
-for c in db.rows("SELECT purpose, provider, state, units, unit FROM ai_calls WHERE batch_id = ? ORDER BY id", batch):
-    print(dict(c))
-sys.exit(0 if r["file_path"] else 1)
+run_batch(brand, batch.id)
+done = progress.get(Reel, brand, reel.id)
+print(f"mode={settings.ai_mode} state={done.state} error={done.error}\nfile={done.file_path}")
+with read() as db:
+    for c in db.scalars(select(AiCall).where(AiCall.batch_id == batch.id).order_by(AiCall.id)):
+        print({name: getattr(c, name) for name in ("purpose", "provider", "state", "units", "unit")})
+sys.exit(0 if done.file_path else 1)
