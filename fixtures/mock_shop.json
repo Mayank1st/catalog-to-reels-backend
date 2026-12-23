@@ -1,0 +1,797 @@
+{
+ "extensions": {},
+ "data": {
+  "products": {
+   "pageInfo": {
+    "hasNextPage": false
+   },
+   "nodes": [
+    {
+     "id": "gid://shopify/Product/7982853619734",
+     "handle": "slides",
+     "title": "Slides",
+     "description": "Simple, minimal and comfortable, these slides feature a classic design in the perfect shade of iron. Whether you're just lounging around the house or running errands, these slides will offer all-day comfort.",
+     "tags": [
+      "accessories",
+      "shoes",
+      "unisex"
+     ],
+     "publishedAt": "2023-02-02T19:54:51Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/2b6e548b7deeed36367218be099c91d2366145fdac845fa32455c6ee502cdaea.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "25.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "25.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7982856273942",
+     "handle": "sweatpants",
+     "title": "Sweatpants",
+     "description": "Soft and comfortable sweatpants in stylish shades. They are perfect for lounging with their cozy stretch fabric that offers just the right amount of warmth. Enjoy the ultimate relaxation experience!",
+     "tags": [
+      "bottoms",
+      "men",
+      "unisex"
+     ],
+     "publishedAt": "2023-02-02T19:54:51Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/e4fe192f0e86ffc74d3b906f754119d4b5f4432cf01120d090ab7eb5182e8897.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "35.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "42.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7982902771734",
+     "handle": "men-t-shirt",
+     "title": "Men's T-shirt",
+     "description": "Crafted from organic cotton, this classic T-shirt features a relaxed fit, crew neckline and timeless look. Enjoy the breathable comfort of 100% organic cotton.",
+     "tags": [
+      "men",
+      "tops"
+     ],
+     "publishedAt": "2023-02-02T19:54:53Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/c99af4de567f8baafab47fa2d5267d83a997f9082892f01d7145c0eaa5403832.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "40.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "40.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7982904639510",
+     "handle": "hoodie-old",
+     "title": "Hoodie",
+     "description": "This hoodie is the perfect choice for comfort and warmth. Meticulously crafted from 100% cotton, the hoodie features a soft, plush fleece interior and a unisex sizing design. Soft and lightweight, it's sure to be your go-to for chilly days.",
+     "tags": [
+      "men",
+      "tops",
+      "unisex"
+     ],
+     "publishedAt": "2023-02-02T19:54:55Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/3d4d46da1bdbda2bf52f92987e6d4108770eb0a8f233f63a279849fce731f5af.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "90.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "90.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7982904705046",
+     "handle": "soft-cotton-hoodie-in-jam",
+     "title": "Soft Cotton Hoodie in Jam",
+     "description": "This hoodie is the perfect choice for comfort and warmth. Meticulously crafted from 100% cotton, the hoodie features a soft, plush fleece interior and a unisex sizing design. Soft and lightweight, it's sure to be your go-to for chilly days.",
+     "tags": [
+      "tops",
+      "unisex"
+     ],
+     "publishedAt": "2025-02-14T19:11:12Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/d0d11d66a08324cfd45030ac274df2cf84d2006e14ee29dc6c32d16b4be8b9e4.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "90.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "90.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7982904836118",
+     "handle": "soft-cotton-hoodie-in-clay",
+     "title": "Soft Cotton Hoodie in Clay",
+     "description": "This hoodie is the perfect choice for comfort and warmth. Meticulously crafted from 100% cotton, the hoodie features a soft, plush fleece interior and a unisex sizing design. Soft and lightweight, it's sure to be your go-to for chilly days.",
+     "tags": [
+      "tops",
+      "unisex"
+     ],
+     "publishedAt": "2025-02-14T19:10:20Z",
+     "availableForSale": false,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/f68a0d349c21e1fe5e33597cc4e6f98f60d7e92151a1c09747597d56e83707ef.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "90.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "90.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7982904868886",
+     "handle": "soft-cotton-hoodie-in-ocean",
+     "title": "Soft Cotton Hoodie in Ocean",
+     "description": "This hoodie is the perfect choice for comfort and warmth. Meticulously crafted from 100% cotton, the hoodie features a soft, plush fleece interior and a unisex sizing design. Soft and lightweight, it's sure to be your go-to for chilly days.",
+     "tags": [
+      "tops",
+      "unisex"
+     ],
+     "publishedAt": "2025-02-14T19:10:55Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/24a9b0cb7f9bdd0ffd858cd2c6f588a15923c8456e0d975ed7a0fc9382a4dabf.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "90.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "90.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7982904901654",
+     "handle": "soft-cotton-hoodie-in-violet",
+     "title": "Soft Cotton Hoodie in Violet",
+     "description": "This hoodie is the perfect choice for comfort and warmth. Meticulously crafted from 100% cotton, the hoodie features a soft, plush fleece interior and a unisex sizing design. Soft and lightweight, it's sure to be your go-to for chilly days.",
+     "tags": [
+      "tops",
+      "unisex"
+     ],
+     "publishedAt": "2025-02-14T19:10:43Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/c914b503fa965192c1b48ba70285736f8ff2c7482992ce17cda3a8bfb343a1c9.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "90.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "90.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7982904934422",
+     "handle": "soft-cotton-hoodie-in-green",
+     "title": "Soft Cotton Hoodie in Green",
+     "description": "This hoodie is the perfect choice for comfort and warmth. Meticulously crafted from 100% cotton, the hoodie features a soft, plush fleece interior and a unisex sizing design. Soft and lightweight, it's sure to be your go-to for chilly days.",
+     "tags": [
+      "tops",
+      "unisex"
+     ],
+     "publishedAt": "2025-02-14T16:02:08Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/0f65745f05a1549a7f5eff876fce0351bc1899e9fa304e5f6db014179269de9b.png",
+      "width": 2048,
+      "height": 2048,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "90.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "90.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7982905098262",
+     "handle": "men-crewneck",
+     "title": "Men's Crewneck",
+     "description": "This high-quality crewneck is perfect for your everyday look. Made with 100% cotton, it's soft, comfortable, and undeniably stylish. Full sleeved for a classic look and effortlessly versatile, this cotton crewneck is a must-have in any wardrobe.",
+     "tags": [
+      "men",
+      "tops"
+     ],
+     "publishedAt": "2023-02-02T19:54:55Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/4ecbbab490d5a90c04074428b4b0e09358c6895050db590ffbb84e1f8e05fbbc.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "120.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "120.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983591030806",
+     "handle": "women-crewneck",
+     "title": "Women's Crewneck",
+     "description": "This high-quality crewneck is perfect for your everyday look. Made with 100% cotton, it's soft, comfortable, and undeniably stylish. Full sleeved for a classic look and effortlessly versatile, this cotton crewneck is a must-have in any wardrobe.",
+     "tags": [
+      "tops",
+      "women"
+     ],
+     "publishedAt": "2023-02-03T17:20:38Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/085e04f1a4d35f4558b5f63769e26716b4d2be95bab0bee52d1f6a85d97d4f31.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "120.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "120.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983592374294",
+     "handle": "women-t-shirt",
+     "title": "Women's T-shirt",
+     "description": "Crafted from organic cotton, this classic T-shirt features a relaxed fit, crew neckline and timeless look. Enjoy the breathable comfort of 100% organic cotton.",
+     "tags": [
+      "tops",
+      "women"
+     ],
+     "publishedAt": "2023-02-03T17:32:37Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/313a2bf49d67db5a50828cfac7f1466cba32f48bbb0223148ecaeb8fe5e157d6.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "40.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "40.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983593095190",
+     "handle": "canvas-sneakers",
+     "title": "Canvas Sneakers",
+     "description": "These high-quality canvas sneakers offer a comfortable fit and superior breathability, thanks to their cushioning midsoles and durable construction. An array of stylish colors adds to the appeal, making them perfect for casual wear. Slip them on and enjoy reliable performance and style that lasts.",
+     "tags": [
+      "accessories",
+      "men",
+      "shoes"
+     ],
+     "publishedAt": "2023-02-03T17:43:02Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/4e6a1c46ff8e481db3972a6c2e816e878ab78acf2d6593ca9cf8ac9d5a344b3a.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "40.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "40.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983593357334",
+     "handle": "frontpack",
+     "title": "Frontpack",
+     "description": "This frontpack is the perfect combination of form and function, with a modern, sporty design and patented technology that enables you to easily carry numerous items on the go. It's light, comfortable and has adjustable straps to fit all body types. Plus, its water-resistant outer shell ensures your items stay dry and secure.",
+     "tags": [
+      "accessories",
+      "unisex"
+     ],
+     "publishedAt": "2023-02-03T17:45:43Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/9a91ba812237969c5b8c51d586ac4206548f27d88756ac96619790c461eb988c.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "200.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "200.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983593390102",
+     "handle": "half-zip",
+     "title": "Half Zip",
+     "description": "This half zip athletic sweatshirt is designed for optimum comfort and convenience. The half zip provides easy access to slip on and off, and the lightweight fabric is breathable and flexible, ideal for active pursuits. Perfect for athletes of all levels.",
+     "tags": [
+      "tops",
+      "unisex"
+     ],
+     "publishedAt": "2023-02-03T17:48:13Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/9e803ec74aad4ea090069ff99a4b82b78a023a76b84e53b457632b624166e67d.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "100.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "100.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983593422870",
+     "handle": "leggings",
+     "title": "Leggings",
+     "description": "These sporty and lightweight leggings are designed for comfort and ease of movement. Its moisture-wicking fabric and strong seams keep you feeling cool and secure. Available in an array of colors, these leggings are an ideal choice to look stylish while exercising.",
+     "tags": [
+      "bottoms",
+      "women"
+     ],
+     "publishedAt": "2023-02-03T17:49:24Z",
+     "availableForSale": false,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/36b42e474080383395e8126a08daafcfcfe2509d2b4b6855f376350ba71b9233.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "20.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "20.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983593947158",
+     "handle": "light-puffer",
+     "title": "Light Puffer",
+     "description": "This light puffer vest is made from durable nylon and will keep you dry and comfortable in all weather. Its light coating provides reliable protection from wind and rain, and its versatile fit offers maximum mobility. Perfect for moderate temperatures and varied conditions.",
+     "tags": [
+      "tops",
+      "unisex"
+     ],
+     "publishedAt": "2023-02-03T17:52:40Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/953af70df34acb1ef64da0bdd5545f66362ee2579ed8faf78ad04b723066caec.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "80.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "80.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983594176534",
+     "handle": "puffer",
+     "title": "Puffer",
+     "description": "This light puffer vest is made from durable nylon and will keep you dry and comfortable in all weather. Its light coating provides reliable protection from wind and rain, and its versatile fit offers maximum mobility. Perfect for moderate temperatures and varied conditions.",
+     "tags": [
+      "tops",
+      "unisex"
+     ],
+     "publishedAt": "2023-02-03T17:54:29Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/20834f7f1039586bb547d0f28f94c37a2be2976705274de37ac424539c9046dd.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "80.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "80.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983594340374",
+     "handle": "puffer-jacket",
+     "title": "Puffer Jacket",
+     "description": "This light puffer jacket is made from durable nylon and will keep you dry and comfortable in all weather. Its light coating provides reliable protection from wind and rain, and its versatile fit offers maximum mobility. Perfect for moderate temperatures and varied conditions.",
+     "tags": [
+      "tops",
+      "unisex"
+     ],
+     "publishedAt": "2023-02-03T17:56:12Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/d0d927ae26c636dae24fae128e1b424ccd5ea76c9a921ac293389f70a688a9dc.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "90.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "90.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983594471446",
+     "handle": "shorts",
+     "title": "Shorts",
+     "description": "These shorts are designed to help you reach peak performance. Constructed with high performance nylon fabric in a variety of shades, they are built to last and provide maximum comfort.",
+     "tags": [
+      "bottoms",
+      "men"
+     ],
+     "publishedAt": "2023-02-03T17:57:35Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/631607a39677fdc2ff99f21a55560629e49e5c5e15c1212c4e9186fa995cb65d.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "45.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "45.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983594962966",
+     "handle": "workout-shirt",
+     "title": "Workout Shirt",
+     "description": "This high-performance workout shirt made from high-quality Nylon is designed with comfort and durability in mind. Its breathable mesh construction keeps your body temperature regulated while you exercise, while the antistatic and antibacterial finish ensures it will remain light and soft to the touch, wash after wash. With its lightweight design and adjustable straps, it's sure to stay in place during even the toughest workouts.",
+     "tags": [
+      "tops",
+      "women"
+     ],
+     "publishedAt": "2023-02-03T17:59:39Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/23e2d44fd51df6adb548fd353a5bd9388a96d0c8352cec564e13c4c089b252e2.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "10.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "10.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983595290646",
+     "handle": "black-sunnies",
+     "title": "Black Sunnies",
+     "description": "These modern black sunglasses provide 100% UV400 protection from harmful sunrays and feature mirrored lenses for a timeless and stylish look. With lightweight construction and comfortable fit, you can look cool and stay safe in any situation.",
+     "tags": [
+      "accessories",
+      "unisex"
+     ],
+     "publishedAt": "2023-02-03T18:03:06Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/850dfaa66527a41f23bfc455ec05fa5229988f2e92519efc116b023a5a820f1f.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "50.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "50.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983595323414",
+     "handle": "white-leather-sneakers",
+     "title": "White Leather Sneakers",
+     "description": "",
+     "tags": [
+      "accessories",
+      "men",
+      "shoes"
+     ],
+     "publishedAt": "2023-02-03T18:03:46Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/f29f7c2c49dfed5f080884f85ffcfd562294da2c83646d0a2c007e00fb2deeb1.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "90.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "90.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983595356182",
+     "handle": "gray-leather-sneakers",
+     "title": "Gray Leather Sneakers",
+     "description": "These gray leather sneakers combine comfort and style for the perfect professional look. The breathable leather material ensures breathability and provides a comfortable fit, perfect for the office and other formal occasions. The handmade design is stylish and guaranteed to last.",
+     "tags": [
+      "accessories",
+      "men",
+      "shoes"
+     ],
+     "publishedAt": "2023-02-03T18:04:20Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/a70ad4a5100e25be731159d1c6ec53517c407cf93a48ed3ca0184a879276d9c2.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "1000.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "1000.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983595388950",
+     "handle": "gray-runners",
+     "title": "Gray Runners",
+     "description": "These gray runners are the perfect choice for running enthusiasts. These shoes provide superior breathability and comfort, so you can run longer with less fatigue. The lightweight design and airy mesh material make these shoes durable and lightweight, giving you the support you need for peak performance.",
+     "tags": [
+      "accessories",
+      "men",
+      "shoes"
+     ],
+     "publishedAt": "2023-02-03T18:04:40Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/797e1d2346b3df0d3b82749af3a05a265f0e61e5067a14bdc9ba0e204a02ab21.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "30.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "30.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983595454486",
+     "handle": "clear-sunnies",
+     "title": "Clear Sunnies",
+     "description": "These modern clear sunglasses provide 100% UV400 protection from harmful sunrays and feature mirrored lenses for a timeless and stylish look. With lightweight construction and comfortable fit, you can look cool and stay safe in any situation.",
+     "tags": [
+      "accessories",
+      "unisex"
+     ],
+     "publishedAt": "2023-02-03T18:05:34Z",
+     "availableForSale": false,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/ecee805e15f6fd436f3a8201fe20dffbc1cfd245485d3165a65644e26e4dca26.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "25.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "25.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983595487254",
+     "handle": "high-top-sneakers",
+     "title": "High Top Sneakers",
+     "description": "These stylish and durable high top sneakers are perfect for any casual look, offering superior comfort and protection with their foam cushioning and reinforced heel support.",
+     "tags": [
+      "accessories",
+      "men",
+      "shoes"
+     ],
+     "publishedAt": "2023-02-03T18:06:42Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/bb74594d8c235ffbf67f512fa1a7583df84595d7320e5145b35f169b7a7f2f6c.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "180.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "180.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/7983602040854",
+     "handle": "beanie",
+     "title": "Beanie",
+     "description": "This beanie is perfect for all seasons! Crafted in luxurious cashmere \u2013 it's classic, warm and comfortable. Just the thing to keep you stylish and cozy.",
+     "tags": [],
+     "publishedAt": "2023-02-03T19:59:19Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/415ce2e1c8c97a330e7285eca8b50a1f3ab5bfc36f9a576f6930145619d28ae4.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "100.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "100.0"
+      }
+     }
+    },
+    {
+     "id": "gid://shopify/Product/10489561382934",
+     "handle": "hoodie",
+     "title": "Hoodie",
+     "description": "This hoodie is the perfect choice for comfort and warmth. Meticulously crafted from 100% cotton, the hoodie features a soft, plush fleece interior and a unisex sizing design. Soft and lightweight, it's sure to be your go-to for chilly days.",
+     "tags": [],
+     "publishedAt": "2025-02-14T16:12:29Z",
+     "availableForSale": true,
+     "featuredImage": {
+      "url": "https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/f68a0d349c21e1fe5e33597cc4e6f98f60d7e92151a1c09747597d56e83707ef.jpg",
+      "width": 4096,
+      "height": 4096,
+      "altText": null
+     },
+     "priceRange": {
+      "minVariantPrice": {
+       "amount": "90.0",
+       "currencyCode": "CAD"
+      },
+      "maxVariantPrice": {
+       "amount": "90.0"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

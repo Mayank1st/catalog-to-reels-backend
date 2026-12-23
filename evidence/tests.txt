@@ -1,0 +1,127 @@
+Fake providers only. No live AI call was made. Run on 2026-12-23 23:29, in 4 parallel groups:
+tests/test_r1_isolation.py::test_every_route_hides_the_other_brand PASSED
+tests/test_r1_isolation.py::test_lists_are_empty_for_the_other_brand PASSED
+tests/test_r1_isolation.py::test_a_brand_in_the_request_is_ignored PASSED
+tests/test_r1_isolation.py::test_one_brands_start_form_does_not_work_for_the_other PASSED
+tests/test_r1_isolation.py::test_everything_except_login_needs_a_login PASSED
+tests/test_r2_idempotency.py::test_same_form_sent_many_times PASSED
+tests/test_r2_idempotency.py::test_running_the_same_batch_again_reuses_every_result PASSED
+tests/test_r2_idempotency.py::test_an_answer_saved_just_before_a_crash_is_not_asked_for_again PASSED
+tests/test_r2_idempotency.py::test_a_fresh_form_starts_a_new_batch PASSED
+tests/test_r2_idempotency.py::test_double_click_on_redo_makes_one_redo PASSED
+tests/test_r3_budget.py::test_budget_for_two_gives_exactly_two_calls[5] PASSED
+tests/test_r3_budget.py::test_budget_for_two_gives_exactly_two_calls[20] PASSED
+tests/test_r3_budget.py::test_batch_cap_holds_too PASSED
+tests/test_r3_budget.py::test_tokens_are_paced_by_the_minute_and_corrected_afterwards PASSED
+tests/test_r3_budget.py::test_unknown_outcomes_stay_spent PASSED
+tests/test_r3_budget.py::test_refused_calls_give_their_units_back PASSED
+tests/test_r3_budget.py::test_a_whole_batch_stays_inside_the_limit[270-3] PASSED
+tests/test_r3_budget.py::test_a_whole_batch_stays_inside_the_limit[90-2] PASSED
+tests/test_r3_budget.py::test_a_whole_batch_stays_inside_the_limit[44-0] PASSED
+tests/test_r7_logging.py::test_calls_made_equal_calls_logged_including_failures PASSED
+tests/test_r7_logging.py::test_no_key_in_files_or_history PASSED
+============================== 21 passed in 8.11s ==============================
+tests/test_r5_fallback.py::test_video_failure_falls_back_to_cheap_motion[error0-9-0] PASSED
+tests/test_r5_fallback.py::test_video_failure_falls_back_to_cheap_motion[error1-3-0] PASSED
+tests/test_r5_fallback.py::test_video_failure_falls_back_to_cheap_motion[error2-3-135] PASSED
+tests/test_r5_fallback.py::test_video_failure_falls_back_to_cheap_motion[error3-3-135] PASSED
+tests/test_r5_fallback.py::test_critic_failure_needs_a_person PASSED
+tests/test_r5_fallback.py::test_planner_failure_stops_the_batch_and_retry_finishes_it PASSED
+tests/test_r5_fallback.py::test_one_director_failure_leaves_the_other_reels_alone PASSED
+tests/test_r5_fallback.py::test_voice_failure_needs_a_person_and_has_no_file PASSED
+tests/test_r5_fallback.py::test_a_bad_reply_is_retried_then_used PASSED
+tests/test_r5_fallback.py::test_waits_grow_and_follow_retry_after PASSED
+tests/test_r5_fallback.py::test_real_adapters_read_refusals[429-body0-headers0-False-7] PASSED
+tests/test_r5_fallback.py::test_real_adapters_read_refusals[429-body1-headers1-False-7.5] PASSED
+tests/test_r5_fallback.py::test_real_adapters_read_refusals[429-body2-headers2-True-1800] PASSED
+tests/test_r5_fallback.py::test_real_adapters_read_refusals[413-body3-headers3-True-None] PASSED
+tests/test_r5_fallback.py::test_real_adapters_read_refusals[429-body4-headers4-False-30] PASSED
+tests/test_r5_fallback.py::test_real_adapters_read_refusals[403-body5-headers5-True-None] PASSED
+tests/test_r5_fallback.py::test_real_adapters_read_refusals[503-body6-headers6-False-None] PASSED
+tests/test_critic_redo.py::test_changed_then_fixed PASSED
+tests/test_critic_redo.py::test_changed_twice_needs_a_person PASSED
+tests/test_critic_redo.py::test_anything_short_of_a_clean_pass_is_not_a_pass[answer0] PASSED
+tests/test_critic_redo.py::test_anything_short_of_a_clean_pass_is_not_a_pass[answer1] PASSED
+tests/test_critic_redo.py::test_anything_short_of_a_clean_pass_is_not_a_pass[answer2] PASSED
+tests/test_critic_redo.py::test_redo_uses_cheap_motion_when_no_clip_is_left PASSED
+tests/test_video_costs.py::test_a_clip_is_made_and_costs_one PASSED
+tests/test_video_costs.py::test_what_the_space_says_decides_the_cost[listen0-exceeded your free ZeroGPU quota-1-0] PASSED
+tests/test_video_costs.py::test_what_the_space_says_decides_the_cost[listen1-No GPU was available-3-0] PASSED
+tests/test_video_costs.py::test_what_the_space_says_decides_the_cost[listen2-no reason given-1-45] PASSED
+tests/test_video_costs.py::test_what_the_space_says_decides_the_cost[listen3-no longer has this job-1-45] PASSED
+tests/test_video_costs.py::test_only_a_request_that_may_have_arrived_costs[trouble0-0] PASSED
+tests/test_video_costs.py::test_only_a_request_that_may_have_arrived_costs[trouble1-0] PASSED
+tests/test_video_costs.py::test_only_a_request_that_may_have_arrived_costs[trouble2-0] PASSED
+tests/test_video_costs.py::test_only_a_request_that_may_have_arrived_costs[trouble3-45] PASSED
+tests/test_video_costs.py::test_the_job_is_saved_before_it_is_sent PASSED
+tests/test_video_costs.py::test_a_stream_that_never_answers_is_given_up PASSED
+tests/test_video_costs.py::test_a_failed_shot_cannot_take_another_shots_clip PASSED
+tests/test_video_costs.py::test_a_free_refusal_is_tried_again_and_every_shot_gets_its_clip PASSED
+tests/test_video_costs.py::test_a_used_up_quota_costs_nothing_and_says_why PASSED
+tests/test_catalog.py::test_mock_shop_gives_29_products PASSED
+tests/test_catalog.py::test_sample_csv PASSED
+tests/test_catalog.py::test_bad_rows_reject_the_file_and_keep_the_old_catalog PASSED
+tests/test_catalog.py::test_unusable_files_are_refused[] PASSED
+tests/test_catalog.py::test_unusable_files_are_refused[a,b\n1,2\n] PASSED
+tests/test_catalog.py::test_unusable_files_are_refused[id,title,description,price,currency,tags,image_url,published_at\n] PASSED
+tests/test_catalog.py::test_unusable_files_are_refused[\xff\xfe\x00] PASSED
+tests/test_catalog.py::test_photo_download_stays_off_this_machine[https://localhost/x.jpg] PASSED
+tests/test_catalog.py::test_photo_download_stays_off_this_machine[https://127.0.0.1/x.jpg] PASSED
+tests/test_catalog.py::test_photo_download_stays_off_this_machine[https://169.254.169.254/x] PASSED
+tests/test_catalog.py::test_photo_download_stays_off_this_machine[http://example.com/x.jpg] PASSED
+tests/test_catalog.py::test_too_few_products_cannot_start PASSED
+tests/test_catalog.py::test_cut_out_keeps_small_details_and_refuses_lost_parts PASSED
+tests/test_catalog.py::test_white_on_near_white_is_a_guess_so_it_gets_the_card PASSED
+tests/test_catalog.py::test_a_pale_lining_is_noticed_and_a_small_loss_is_put_back PASSED
+tests/test_catalog.py::test_two_products_with_one_photo_are_cut_out_at_the_same_time PASSED
+tests/test_catalog.py::test_a_photo_that_cannot_be_cut_out_becomes_a_card_with_untouched_pixels PASSED
+============================= 54 passed in 13.19s ==============================
+tests/test_r4_resume.py::test_killed_and_restarted[while the directors write] PASSED
+tests/test_r4_resume.py::test_killed_and_restarted[while a photo is being sent] PASSED
+tests/test_r4_resume.py::test_killed_and_restarted[while a video job is at the provider] PASSED
+tests/test_r4_resume.py::test_killed_and_restarted[after the first video clip] PASSED
+============================== 4 passed in 20.79s ==============================
+tests/test_agents.py::test_true_prices_pass[Yours today for only $180 at last] PASSED
+tests/test_agents.py::test_true_prices_pass[It is 180 dollars at the store today] PASSED
+tests/test_agents.py::test_true_prices_pass[This boot is now CAD 180.00] PASSED
+tests/test_agents.py::test_true_prices_pass[There is no price in this line] PASSED
+tests/test_agents.py::test_wrong_prices_and_long_text_fail[over0] PASSED
+tests/test_agents.py::test_wrong_prices_and_long_text_fail[over1] PASSED
+tests/test_agents.py::test_wrong_prices_and_long_text_fail[over2] PASSED
+tests/test_agents.py::test_wrong_prices_and_long_text_fail[over3] PASSED
+tests/test_agents.py::test_wrong_prices_and_long_text_fail[over4] PASSED
+tests/test_agents.py::test_wrong_prices_and_long_text_fail[over5] PASSED
+tests/test_agents.py::test_a_price_is_always_written_the_same_way[Boot. $180.] PASSED
+tests/test_agents.py::test_a_price_is_always_written_the_same_way[Boot. 180 dollars.] PASSED
+tests/test_agents.py::test_a_price_is_always_written_the_same_way[Boot. CAD 180.00.] PASSED
+tests/test_agents.py::test_a_price_is_always_written_the_same_way[Boot. 180 Canadian dollars.] PASSED
+tests/test_agents.py::test_a_price_is_always_written_the_same_way[Boot. CAD 180.] PASSED
+tests/test_agents.py::test_captions_and_price_tag_show_the_same_price PASSED
+tests/test_agents.py::test_a_batch_has_5_reasoned_picks_and_15_reasoned_decisions PASSED
+tests/test_agents.py::test_schemas_follow_the_strict_rules PASSED
+tests/test_agents.py::test_live_mode_without_keys_fails_loudly PASSED
+tests/test_agents.py::test_no_env_file_can_make_a_test_live PASSED
+tests/test_agents.py::test_the_critic_sends_two_pictures_and_books_the_real_tokens PASSED
+tests/test_agents.py::test_a_picture_is_booked_by_its_size PASSED
+tests/test_agents.py::test_bad_answers_are_tried_again_and_never_pass PASSED
+tests/test_agents.py::test_each_model_has_its_own_minute_cap PASSED
+tests/test_agents.py::test_a_big_catalog_still_fits_in_one_minute[D-500] PASSED
+tests/test_agents.py::test_a_big_catalog_still_fits_in_one_minute[\u0939-500] PASSED
+tests/test_agents.py::test_a_big_catalog_still_fits_in_one_minute[\u0939-29] PASSED
+tests/test_agents.py::test_word_times_use_the_script_when_whisper_mishears PASSED
+tests/test_agents.py::test_the_price_caption_follows_the_voice PASSED
+tests/test_agents.py::test_name_price_and_caption_never_touch[Boot-1] PASSED
+tests/test_agents.py::test_name_price_and_caption_never_touch[Boot-2] PASSED
+tests/test_agents.py::test_name_price_and_caption_never_touch[Soft Cotton Hoodie in Jam-1] PASSED
+tests/test_agents.py::test_name_price_and_caption_never_touch[Soft Cotton Hoodie in Jam-2] PASSED
+tests/test_agents.py::test_name_price_and_caption_never_touch[The Extraordinarily Comfortable Waterproof Boots-1] PASSED
+tests/test_agents.py::test_name_price_and_caption_never_touch[The Extraordinarily Comfortable Waterproof Boots-2] PASSED
+tests/test_review.py::test_comment_remakes_only_that_shot PASSED
+tests/test_review.py::test_a_failed_redo_keeps_the_old_reel_and_says_so PASSED
+tests/test_review.py::test_decisions PASSED
+tests/test_review.py::test_player_can_seek_and_download PASSED
+tests/test_scripts.py::test_one_reel_spends_one_clip_even_if_every_shot_asks_and_the_critic_fails_it PASSED
+tests/test_scripts.py::test_check_providers_spends_one_clip_even_if_it_fails PASSED
+tests/test_scripts.py::test_one_reel_uses_the_clip_that_check_providers_made PASSED
+tests/test_scripts.py::test_running_check_providers_again_keeps_its_clip PASSED
+============================== 43 passed in 6.51s ==============================

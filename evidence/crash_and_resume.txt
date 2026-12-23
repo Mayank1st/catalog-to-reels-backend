@@ -1,0 +1,13 @@
+# Retest on fakes, 2026-12-23, clean copy
+mock.shop import as Pinecrate, twice: 29 of 29 both times, no errors. 20 to 27 s
+
+# Backend killed (kill -9) while a clip was being made
+before kill 22:40:08 batches [(1, 1, 'making')]
+  shots [(1, 'planned', 10), (1, 'rendering', 5)]
+  video [(38, 1, 14, 'video', 'submitted', 45.0, 'fake-38')]
+after kill  22:40:08 batches [(1, 1, 'making')]
+  shots [(1, 'planned', 10), (1, 'rendering', 5)]
+  video [(38, 1, 14, 'video', 'submitted', 45.0, 'fake-38')]
+22:40:23 ./run.sh api: "worker: resuming batch 1"
+22:41:01 batch in review, five reels ready
+  video succeeded: fake-38, fake-49, fake-51, and redo fake-53. Four clips booked, four sent, none twice
