@@ -2,8 +2,10 @@
 from datetime import datetime, timedelta, timezone
 
 
-def stamp(t: datetime) -> str:
-    return t.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+def stamp(moment: datetime) -> str:
+    with_microseconds = moment.strftime("%Y-%m-%dT%H:%M:%S.%f")
+    with_milliseconds = with_microseconds[:-3]
+    return with_milliseconds + "Z"
 
 
 def from_now(seconds: float) -> str:

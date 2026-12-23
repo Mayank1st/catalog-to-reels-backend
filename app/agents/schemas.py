@@ -52,4 +52,11 @@ class Verdict(BaseModel):
 
     @property
     def passed(self) -> bool:
-        return self.verdict == "same" and self.shape_ok and self.colour_ok and self.logo_text_ok and not self.added_objects
+        """Every check must hold. One failed check is enough to fail the clip."""
+        return (
+            self.verdict == "same"
+            and self.shape_ok
+            and self.colour_ok
+            and self.logo_text_ok
+            and not self.added_objects
+        )

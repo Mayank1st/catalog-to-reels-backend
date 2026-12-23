@@ -1,92 +1,107 @@
 """Starting, retrying and showing a batch. workers/batch.py does the work."""
-from itertools import accumulate
-
 from sqlalchemy.orm import Session
 
 from app.core import clock, security
 from app.core.config import settings
 from app.core.exceptions import Conflict, Invalid, NotFound
 from app.db.session import write
-from app.models import Batch, CriticResult, Shot
-from app.repositories import base
-from app.repositories import batch as batches
-from app.repositories import catalog, reel
-from app.schemas.batch import BatchOut, BatchRetried, BatchStarted, RunToken
-from app.schemas.reel import ReelOut
-from app.schemas.shot import CriticResultOut, ShotOut, ShotPlanOut
-from app.services.catalog import product_out
+from app.models import Batch
+from app.repositories import base as base_repository
+from app.repositories import batch as batch_repository
+from app.repositories import catalog as catalog_repository
+from app.repositories import reel as reel_repository
+from app.schemas.batch import (
+    BatchResponse,
+    RetryBatchResponse,
+    RunTokenResponse,
+    StartBatchResponse,
+)
+from app.services.batch_response import build_batch_response
 from app.workers import runner
 
-
-def run_token(brand_id: int) -> RunToken:
-    return RunToken(run_token=security.new_run_token(brand_id))
+REELS_PER_BATCH = 5
 
 
-def start(brand_id: int, token: str) -> BatchStarted:
-    if not security.run_token_ok(token, brand_id):
+def create_run_token(brand_id: int) -> RunTokenResponse:
+    return RunTokenResponse(run_token=security.create_run_token(brand_id))
+
+
+def start_batch(brand_id: int, run_token: str) -> StartBatchResponse:
+    """Start a batch, or give back the one that this token already started.
+
+    All checks and the insert are in one write transaction. If the button is pressed five times at once,
+    the first request saves the batch and the other four find it.
+    """
+    if not security.is_run_token_valid(run_token, brand_id):
         raise Invalid("Open the start form again")
+
     with write() as db:
-        if old := batches.by_key(db, brand_id, token):
-            return BatchStarted(batch_id=str(old.id), created=False)
-        if batches.is_running(db, brand_id):
-            raise Conflict("A batch is already running")
-        if catalog.is_importing(db, brand_id):
-            raise Conflict("Wait for the import to finish")
-        if catalog.photos_for_sale(db, brand_id) < 5:
-            raise Invalid("A batch needs at least 5 available products with different photos")
-        batch = Batch(brand_id=brand_id, idem_key=token, mode=settings.ai_mode, state="planning", started_at=clock.now())
+        existing_batch = batch_repository.get_by_run_token(db, brand_id, run_token)
+        if existing_batch is not None:
+            return StartBatchResponse(batch_id=str(existing_batch.id), created=False)
+
+        _check_batch_can_start(db, brand_id)
+        batch = Batch(
+            brand_id=brand_id,
+            idem_key=run_token,
+            mode=settings.ai_mode,
+            state="planning",
+            started_at=clock.now(),
+        )
         db.add(batch)
+
     runner.start_batch(brand_id, batch.id)
-    return BatchStarted(batch_id=str(batch.id), created=True)
+    return StartBatchResponse(batch_id=str(batch.id), created=True)
 
 
-def retry(brand_id: int, batch_id: int) -> BatchRetried:
+def _check_batch_can_start(db: Session, brand_id: int) -> None:
+    if batch_repository.has_running_batch(db, brand_id):
+        raise Conflict("A batch is already running")
+    if catalog_repository.has_running_import(db, brand_id):
+        raise Conflict("Wait for the import to finish")
+    if catalog_repository.count_photos_for_sale(db, brand_id) < REELS_PER_BATCH:
+        raise Invalid("A batch needs at least 5 available products with different photos")
+
+
+def retry_batch(brand_id: int, batch_id: int) -> RetryBatchResponse:
+    """Run a failed batch again. Steps that were finished are not done twice."""
     with write() as db:
-        batch = base.get(db, Batch, brand_id, batch_id)
-        if not batch:
-            raise NotFound
+        batch = base_repository.get_row(db, Batch, brand_id, batch_id)
+        if batch is None:
+            raise NotFound()
         if batch.state != "failed":
             raise Conflict("Only a failed batch can be retried")
-        if batches.is_running(db, brand_id):
+        if batch_repository.has_running_batch(db, brand_id):
             raise Conflict("A batch is already running")
-        base.change(db, Batch, brand_id, batch_id, state="planning", run=Batch.run + 1, error=None, finished_at=None)
-        reel.queue_again(db, brand_id, batch_id)
+
+        # A higher run number gives the AI calls new duplicate keys, so they may be tried again
+        base_repository.update_row(
+            db,
+            Batch,
+            brand_id,
+            batch_id,
+            state="planning",
+            run=batch.run + 1,
+            error=None,
+            finished_at=None,
+        )
+        reel_repository.queue_unfinished_reels(db, brand_id, batch_id)
+
     runner.start_batch(brand_id, batch_id)
-    return BatchRetried()
+    return RetryBatchResponse()
 
 
-# ---------- Showing ----------
-
-def view(db: Session, brand_id: int, batch_id: str) -> BatchOut:
+def get_batch(db: Session, brand_id: int, batch_id: str) -> BatchResponse:
+    """`batch_id` is a number, or the word "latest"."""
     if batch_id == "latest":
-        batch = batches.latest(db, brand_id)
-        if not batch:
+        batch = batch_repository.get_latest(db, brand_id)
+        if batch is None:
             raise NotFound("No batch yet")
-    elif not (batch_id.isdecimal() and (batch := base.get(db, Batch, brand_id, int(batch_id)))):
-        raise NotFound
-    products = reel.products(db, brand_id, batch.id)
-    shots = reel.shots(db, brand_id, batch.id)
-    checks = reel.critic_results(db, brand_id, batch.id)
+        return build_batch_response(db, batch)
 
-    def reel_out(r) -> ReelOut:
-        latest = [s for _, s in sorted({s.position: s for s in shots if s.reel_id == r.id}.items())]
-        starts = accumulate((s.seconds for s in latest), initial=0)
-        url = f"/api/reels/{r.id}/video?v={r.file_version}" if r.file_path else None
-        return ReelOut(id=str(r.id), rank=r.rank, reason=r.reason, state=r.state, error=r.error, product=product_out(products[r.product_id]),
-                       redoing=r.redoing, video_url=url, download_url=url and url + "&download=1",
-                       shots=[_shot_out(s, at, [_critic_out(c, of) for c, of in checks if (of.reel_id, of.position) == (r.id, s.position)])
-                              for s, at in zip(latest, starts)])
-
-    return BatchOut(id=str(batch.id), mode=batch.mode, state=batch.state, error=batch.error, started_at=batch.started_at,
-                    finished_at=batch.finished_at, reels=[reel_out(r) for r in reel.reels(db, brand_id, batch.id)])
-
-
-def _shot_out(s: Shot, start_seconds: float, results: list[CriticResultOut]) -> ShotOut:
-    return ShotOut(id=str(s.id), **ShotPlanOut.model_validate(s).model_dump(), max_attempts=settings.max_attempts,
-                   start_seconds=round(start_seconds, 3), critic_results=results)
-
-
-def _critic_out(c: CriticResult, shot: Shot) -> CriticResultOut:
-    return CriticResultOut(id=str(c.id), version=shot.version, attempt=c.attempt, clip_kind=c.clip_kind, verdict=c.verdict, shape_ok=c.shape_ok,
-                           colour_ok=c.colour_ok, logo_text_ok=c.logo_text_ok, added_objects=c.added_objects, issue=c.issue,
-                           checked_at=c.checked_at, frame_urls=[f"/api/critic-results/{c.id}/frames/{n}" for n in range(1, 6)])
+    if not batch_id.isdecimal():
+        raise NotFound()
+    batch = base_repository.get_row(db, Batch, brand_id, int(batch_id))
+    if batch is None:
+        raise NotFound()
+    return build_batch_response(db, batch)

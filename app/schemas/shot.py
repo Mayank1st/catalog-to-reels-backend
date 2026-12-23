@@ -2,13 +2,29 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+# Spaces at both ends are removed first, so a comment of only spaces is refused
+CommentText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)
+]
 
-class CriticResultOut(BaseModel):
+
+class RedoRequest(BaseModel):
+    comment: CommentText
+
+
+class RedoResponse(BaseModel):
+    shot_id: str
+    version: int
+
+
+class CriticResultResponse(BaseModel):
     id: str
     version: int
     attempt: int
     clip_kind: Literal["video", "cheap"]
-    verdict: Literal["same", "changed", "unsure"] | None = Field(description="null: the critic did not answer")
+    verdict: Literal["same", "changed", "unsure"] | None = Field(
+        description="null: the critic did not answer"
+    )
     shape_ok: bool | None
     colour_ok: bool | None
     logo_text_ok: bool | None
@@ -18,8 +34,9 @@ class CriticResultOut(BaseModel):
     frame_urls: list[str]
 
 
-class ShotPlanOut(BaseModel):
-    """The part of a shot that is shown just as it is stored."""
+class ShotColumns(BaseModel):
+    """The columns of a shot that are shown exactly as they are stored."""
+
     model_config = ConfigDict(from_attributes=True)
 
     position: int
@@ -41,17 +58,10 @@ class ShotPlanOut(BaseModel):
     comment: str | None
 
 
-class ShotOut(ShotPlanOut):
+class ShotResponse(ShotColumns):
     id: str
     max_attempts: int
     start_seconds: int | float
-    critic_results: list[CriticResultOut] = Field(description="Of every version of this shot, the oldest first")
-
-
-class Comment(BaseModel):
-    comment: Annotated[str, StringConstraints(strip_whitespace=True), Field(min_length=1, max_length=300)]
-
-
-class RedoStarted(BaseModel):
-    shot_id: str
-    version: int
+    critic_results: list[CriticResultResponse] = Field(
+        description="Of every version of this shot, the oldest first"
+    )

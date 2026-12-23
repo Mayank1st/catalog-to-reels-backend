@@ -8,7 +8,7 @@ from app.core.config import settings
 from app.core.exceptions import CallFailed
 from app.integrations import fakes, video
 from app.services import ledger
-from conftest import finished, provider_calls, start
+from conftest import call_request, finished, provider_calls, start
 
 
 def stream(success, output):
@@ -48,8 +48,8 @@ class Space:
         still, wan, error = tmp_path / "still.jpg", video.Wan(), None
         still.write_bytes(b"photo")
         try:
-            ledger.call(ledger.Scope(1, 1, "shot:1"), "video", wan.provider, wan.model, 45, wan.limits,
-                        lambda job: (wan.generate(still, "push in", 7, tmp_path / "out.mp4", job) or {}, None), scarce=True)
+            ledger.call_with_budget(call_request("shot:1", "video", 45, wan.limits, scarce=True),
+                                    lambda job: (wan.generate(still, "push in", 7, tmp_path / "out.mp4", job) or {}, None))
         except CallFailed as e:
             error = str(e)
         return error, sql.one("SELECT SUM(units) FROM ai_calls")[0]

@@ -10,8 +10,10 @@ class ProviderQuota(BaseModel):
     reserved: int | float
     left: int | float
     clips_left: int | None = Field(description="Only for video")
-    resets_at: str | None = Field(description="When the oldest use of the last 24 hours stops counting")
+    resets_at: str | None = Field(
+        description="When the oldest use of the last 24 hours stops counting"
+    )
 
 
-class Quota(BaseModel):
+class QuotaResponse(BaseModel):
     providers: list[ProviderQuota]

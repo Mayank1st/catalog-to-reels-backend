@@ -4,17 +4,20 @@ from alembic.config import Config
 from sqlalchemy import inspect
 
 from app.core.config import ROOT, settings
-from app.db import seed
-from app.db.session import engine
+from app.db.seed import create_demo_users
+from app.db.session import get_engine
 
-FIRST = "0001"
+FIRST_MIGRATION = "0001"
 
 
-def init() -> None:
+def init_database() -> None:
     settings.data_dir.mkdir(parents=True, exist_ok=True)
-    alembic = Config(ROOT / "alembic.ini")
-    tables = inspect(engine()).get_table_names()
+    alembic_config = Config(ROOT / "alembic.ini")
+
+    # A database made before this app used Alembic has the tables of the first migration already
+    tables = inspect(get_engine()).get_table_names()
     if "brands" in tables and "alembic_version" not in tables:
-        command.stamp(alembic, FIRST)  # made before this app used Alembic; its tables are those of the first migration
-    command.upgrade(alembic, "head")
-    seed.demo_users()
+        command.stamp(alembic_config, FIRST_MIGRATION)
+
+    command.upgrade(alembic_config, "head")
+    create_demo_users()

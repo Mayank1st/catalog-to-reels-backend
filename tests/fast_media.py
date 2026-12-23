@@ -31,10 +31,10 @@ def install() -> None:
     frames.cheap_clip = lambda scene, move, seconds, out: write(out)
     frames.critic_frames = five_frames
     frames.contact_sheet = lambda pictures: pictures[0]
-    assemble.assemble = lambda shots, price, music, out: write(out)
+    assemble.assemble_reel = lambda shots, price, music, out: write(out)
     voice.speak = lambda text, path: write(path) or 2.0
     voice.time_words = lambda text, path: [{"word": w, "start": 0.0, "end": 0.1} for w in text.split()]
-    music.bed = lambda: None
+    music.get_music = lambda: None
     cutout.cut_out = lambda photo: photo
     cutout.card = lambda photo: photo
     photos.fetch = photo

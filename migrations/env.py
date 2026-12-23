@@ -3,9 +3,9 @@ from alembic import context
 
 import app.models  # noqa: F401  fills Base.metadata
 from app.db.base import Base
-from app.db.session import engine
+from app.db.session import get_engine
 
-with engine(write=True).connect() as connection:
+with get_engine(write=True).connect() as connection:
     context.configure(connection=connection, target_metadata=Base.metadata, render_as_batch=True)  # SQLite changes a table by copying it
     with context.begin_transaction():
         context.run_migrations()

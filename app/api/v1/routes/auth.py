@@ -1,18 +1,18 @@
 from fastapi import APIRouter, Request
 
-from app.api.deps import CurrentUser, ReadDb
-from app.api.errors import errors
-from app.schemas.auth import Credentials, Me
-from app.services import auth
+from app.api.deps import CurrentUser, DbSession
+from app.api.errors import error_responses
+from app.schemas.auth import LoginRequest, UserResponse
+from app.services import auth as auth_service
 
 router = APIRouter(tags=["auth"])
 
 
-@router.post("/login", response_model=Me, responses=errors(401))
-def login(body: Credentials, request: Request, db: ReadDb):
-    user = auth.login(db, body)
+@router.post("/login", response_model=UserResponse, responses=error_responses(401))
+def login(body: LoginRequest, request: Request, db: DbSession):
+    user = auth_service.login(db, body)
     request.session["user_id"] = user.id
-    return auth.me(user)
+    return auth_service.build_user_response(user)
 
 
 @router.post("/logout", status_code=204)
@@ -20,6 +20,6 @@ def logout(request: Request):
     request.session.clear()
 
 
-@router.get("/me", response_model=Me, responses=errors(401))
-def me(user: CurrentUser):
-    return auth.me(user)
+@router.get("/me", response_model=UserResponse, responses=error_responses(401))
+def get_me(user: CurrentUser):
+    return auth_service.build_user_response(user)

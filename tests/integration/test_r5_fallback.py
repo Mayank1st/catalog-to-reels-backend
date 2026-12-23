@@ -1,4 +1,4 @@
-"""R5: provider trouble ends in a capped retry and then something visible, never a silent pass."""
+"""Rule 5: provider trouble ends in a few retries and then something visible, never a silent pass."""
 import time
 
 import httpx
@@ -7,109 +7,164 @@ import sql
 from app.core.config import settings
 from app.core.exceptions import BadResponse, CallFailed, NotRun
 from app.integrations import fakes
-from app.integrations.base import Limits, check
+from app.integrations.base import check_response
 from app.media import voice
 from app.services import ledger
-from conftest import finished, start
+from conftest import all_shots, call_request, finished, start
 
 
 def fail_with(error):
+    """A function that takes anything and always fails."""
+
     def broken(*args, **kwargs):
         raise error
+
     return broken
 
 
-def flat(batch):
-    return [s for r in batch["reels"] for s in r["shots"]]
-
-
-@pytest.mark.parametrize("error, tries, units", [
+@pytest.mark.parametrize("error, attempts, units", [
+    # Refused, so free: each of the 3 shots tries 3 times
     (NotRun("429 rate_limit_exceeded"), 9, 0),
-    (NotRun("daily quota is used up", final=True), 3, 0),  # not worth retrying
-    (httpx.ReadTimeout("slow"), 3, 135),  # unknown outcome: units stay spent, so the batch cap stops more tries
+    # Free, but trying again would not help
+    (NotRun("daily quota is used up", final=True), 3, 0),
+    # The provider may have done the work: the units are spent, and there is no second try
+    (httpx.ReadTimeout("slow"), 3, 135),
     (BadResponse("not a video"), 3, 135),
 ])
-def test_video_failure_falls_back_to_cheap_motion(a, monkeypatch, error, tries, units):
+def test_video_failure_falls_back_to_cheap_motion(a, monkeypatch, error, attempts, units):
     monkeypatch.setattr(fakes.video, "generate", fail_with(error))
     batch = finished(a, start(a))
-    asked = [s for s in flat(batch) if s["note"]]
-    assert len(asked) == 3 and all(s["decision"] == "cheap" and "Using cheap motion" in s["decision_reason"] for s in asked)
-    assert [r["state"] for r in batch["reels"]] == ["ready"] * 5
-    row = sql.one("SELECT COUNT(*) AS n, SUM(units) AS u FROM ai_calls WHERE purpose = 'video'")
-    assert (row["n"], row["u"]) == (tries, units)
+
+    failed_shots = [shot for shot in all_shots(batch) if shot["note"]]
+    assert len(failed_shots) == 3
+    for shot in failed_shots:
+        assert shot["decision"] == "cheap"
+        assert "Using cheap motion" in shot["decision_reason"]
+    for reel in batch["reels"]:
+        assert reel["state"] == "ready"
+
+    row = sql.one(
+        "SELECT COUNT(*) AS attempts, SUM(units) AS units FROM ai_calls WHERE purpose = 'video'"
+    )
+    assert row["attempts"] == attempts
+    assert row["units"] == units
 
 
 def test_critic_failure_needs_a_person(a, monkeypatch):
-    ask = fakes.text.ask
+    real_ask = fakes.text.ask
 
-    def only_critic_fails(purpose, *rest):
+    def only_the_critic_fails(purpose, *others):
         if purpose == "critic":
             raise NotRun("429")
-        return ask(purpose, *rest)
+        return real_ask(purpose, *others)
 
-    monkeypatch.setattr(fakes.text, "ask", only_critic_fails)
+    monkeypatch.setattr(fakes.text, "ask", only_the_critic_fails)
     batch = finished(a, start(a))
-    assert {s["state"] for s in flat(batch)} == {"needs_person"}
-    assert {c["verdict"] for s in flat(batch) for c in s["critic_results"]} == {None}
-    assert all(r["state"] == "needs_person" and r["video_url"] for r in batch["reels"])  # still there to watch
+
+    for shot in all_shots(batch):
+        assert shot["state"] == "needs_person"
+        for critic_result in shot["critic_results"]:
+            assert critic_result["verdict"] is None  # not checked, so not passed
+    for reel in batch["reels"]:
+        assert reel["state"] == "needs_person"
+        assert reel["video_url"]  # the person can still watch it
 
 
 def test_planner_failure_stops_the_batch_and_retry_finishes_it(a, monkeypatch):
-    ask = fakes.text.ask
+    real_ask = fakes.text.ask
     monkeypatch.setattr(fakes.text, "ask", fail_with(NotRun("429")))
     batch = finished(a, start(a))
-    assert batch["state"] == "failed" and "planner" in batch["error"] and "429" in batch["error"]
+    assert batch["state"] == "failed"
+    assert "planner" in batch["error"]
+    assert "429" in batch["error"]
     assert sql.one("SELECT COUNT(*) FROM ai_calls")[0] == settings.max_attempts
-    monkeypatch.setattr(fakes.text, "ask", ask)
-    assert a.post(f"/api/batches/{batch['id']}/retry").status_code == 202
+
+    monkeypatch.setattr(fakes.text, "ask", real_ask)  # the provider works again
+    retry_url = f"/api/batches/{batch['id']}/retry"
+    assert a.post(retry_url).status_code == 202
     assert finished(a, batch["id"])["state"] == "review"
-    assert a.post(f"/api/batches/{batch['id']}/retry").status_code == 409
+    assert a.post(retry_url).status_code == 409  # only a failed batch can be retried
 
 
 def test_one_director_failure_leaves_the_other_reels_alone(a, monkeypatch):
-    ask = fakes.text.ask
-    monkeypatch.setattr(fakes.text, "ask", lambda purpose, rules, facts, *rest: ({"shots": []}, None)
-                        if purpose == "director" and facts["title"] == "Frontpack" else ask(purpose, rules, facts, *rest))
-    states = {r["product"]["title"]: r["state"] for r in finished(a, start(a))["reels"]}
-    assert states.pop("Frontpack") == "needs_person" and set(states.values()) == {"ready"}
+    real_ask = fakes.text.ask
+
+    def fail_for_one_product(purpose, rules, facts, *others):
+        if purpose == "director" and facts["title"] == "Frontpack":
+            return {"shots": []}, None  # an answer without shots is refused
+        return real_ask(purpose, rules, facts, *others)
+
+    monkeypatch.setattr(fakes.text, "ask", fail_for_one_product)
+    batch = finished(a, start(a))
+
+    states = {reel["product"]["title"]: reel["state"] for reel in batch["reels"]}
+    assert states.pop("Frontpack") == "needs_person"
+    assert set(states.values()) == {"ready"}
 
 
 def test_voice_failure_needs_a_person_and_has_no_file(a, monkeypatch):
     monkeypatch.setattr(voice, "speak", fail_with(RuntimeError("no voice")))
-    for r in finished(a, start(a))["reels"]:
-        assert r["state"] == "needs_person" and r["video_url"] is None and "no voice" in r["error"]
-        assert a.post(f"/api/reels/{r['id']}/decision", json={"decision": "approved"}).status_code == 409
+    batch = finished(a, start(a))
+    for reel in batch["reels"]:
+        assert reel["state"] == "needs_person"
+        assert reel["video_url"] is None
+        assert "no voice" in reel["error"]
+        # A reel without a file cannot be approved
+        reply = a.post(f"/api/reels/{reel['id']}/decision", json={"decision": "approved"})
+        assert reply.status_code == 409
 
 
 def test_a_bad_reply_is_retried_then_used(a, monkeypatch):
-    ask, bad = fakes.text.ask, [{"picks": []}]
-    monkeypatch.setattr(fakes.text, "ask", lambda purpose, *rest: (bad.pop(), None) if bad and purpose == "planner" else ask(purpose, *rest))
+    real_ask = fakes.text.ask
+    bad_replies = [{"picks": []}]
+
+    def first_planner_reply_is_bad(purpose, *others):
+        if purpose == "planner" and bad_replies:
+            return bad_replies.pop(), None
+        return real_ask(purpose, *others)
+
+    monkeypatch.setattr(fakes.text, "ask", first_planner_reply_is_bad)
     assert finished(a, start(a))["state"] == "review"
-    assert [r["state"] for r in sql.rows("SELECT state FROM ai_calls WHERE purpose = 'planner' ORDER BY id")] == ["failed", "succeeded"]
+
+    rows = sql.rows("SELECT state FROM ai_calls WHERE purpose = 'planner' ORDER BY id")
+    assert [row["state"] for row in rows] == ["failed", "succeeded"]
 
 
 def test_waits_grow_and_follow_retry_after(monkeypatch):
     waits = []
     monkeypatch.setattr(ledger, "BACKOFF", (2, 8))
-    monkeypatch.setattr(time, "sleep", waits.append)
-    go = lambda target, error: pytest.raises(CallFailed, ledger.call, ledger.Scope(1, 1, target), "x", "p", "m", 1, Limits("u"), fail_with(error))
-    go("a", NotRun("429"))
-    assert 1.6 <= waits[0] <= 2.4 and 6.4 <= waits[1] <= 9.6 and len(waits) == 2
-    go("b", NotRun("429", retry_after=17))
-    go("c", NotRun("429", retry_after=900))
-    assert waits[2:] == [17, 17, 60, 60]
+    monkeypatch.setattr(time, "sleep", waits.append)  # write the wait down instead of waiting
+
+    def call_and_fail(target, error):
+        with pytest.raises(CallFailed):
+            ledger.call_with_budget(call_request(target), fail_with(error))
+
+    # About 2 s, then about 8 s, each up to 20% shorter or longer
+    call_and_fail("a", NotRun("429"))
+    assert len(waits) == 2
+    assert 1.6 <= waits[0] <= 2.4
+    assert 6.4 <= waits[1] <= 9.6
+
+    # The provider says how long to wait. We follow it, but never longer than a minute
+    waits.clear()
+    call_and_fail("b", NotRun("429", retry_after=17))
+    assert waits == [17, 17]
+    waits.clear()
+    call_and_fail("c", NotRun("429", retry_after=900))
+    assert waits == [60, 60]
 
 
-@pytest.mark.parametrize("status, body, headers, final, wait", [
-    (429, {"error": {"code": "rate_limit_exceeded"}}, {"retry-after": "7"}, False, 7),
-    (429, {}, {"retry-after": "7.5"}, False, 7.5),
-    (429, {}, {"retry-after": "1800"}, True, 1800),  # the day's limit: waiting a minute does not help
-    (413, {}, {}, True, None),
-    (429, {"error": {"code": "rate_limit_exceeded"}}, {}, False, 30),  # two such waits outlast a per-minute limit
-    (403, {}, {}, True, None),
-    (503, {}, {}, False, None),
+@pytest.mark.parametrize("status, headers, final, wait", [
+    (429, {"retry-after": "7"}, False, 7),
+    (429, {"retry-after": "7.5"}, False, 7.5),
+    (429, {"retry-after": "1800"}, True, 1800),  # the day's limit: waiting a minute does not help
+    (429, {}, False, 30),  # it does not say how long
+    (413, {}, True, None),
+    (403, {}, True, None),
+    (503, {}, False, None),
 ])
-def test_real_adapters_read_refusals(status, body, headers, final, wait):
-    with pytest.raises(NotRun) as e:
-        check(httpx.Response(status, json=body, headers=headers))
-    assert (e.value.final, e.value.retry_after) == (final, wait)
+def test_real_adapters_read_refusals(status, headers, final, wait):
+    with pytest.raises(NotRun) as caught:
+        check_response(httpx.Response(status, json={}, headers=headers))
+    assert caught.value.final == final
+    assert caught.value.retry_after == wait

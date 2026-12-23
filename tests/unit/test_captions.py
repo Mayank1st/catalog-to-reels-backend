@@ -24,8 +24,7 @@ def test_the_price_caption_follows_the_voice():
 def test_name_price_and_caption_never_touch(name, rank):
     stage = SimpleNamespace(centred=rank == 2, ink="white", price_ink="black")
     cta = ShotPlan(role="cta", on_screen_text="Look", voice_over="Look.", motion_prompt="x", cheap_motion="pan", seconds=4)
-    assert director.tidy(cta, {"price": "180.00", "currency": "CAD", "title": name + " for the Whole Family" * 3}).on_screen_text.startswith(name[:40])
-    lines, _, top = captions._caption_box([*name.split(), "CAD 1,299.50.", "Shop", "now."], "cta")
-    layer = captions._text_layer(stage, {"role": "cta", "on_screen_text": name}, "CAD 1,299.50", top)
-    slide = 24  # the text starts this much lower
-    assert layer.crop((0, round(top) - slide, W, round(top) + captions.STEP * len(lines) + 40)).getbbox() is None
+    assert director.tidy_shot(cta, {"price": "180.00", "currency": "CAD", "title": name + " for the Whole Family" * 3}).on_screen_text.startswith(name[:40])
+    caption = captions.layout_caption([*name.split(), "CAD 1,299.50.", "Shop", "now."], "cta")
+    layer = captions.draw_title_layer(stage, "cta", name, "CAD 1,299.50", caption.top)
+    assert layer.crop((0, round(caption.top) - captions.SLIDE_DISTANCE, W, round(caption.top + caption.height))).getbbox() is None

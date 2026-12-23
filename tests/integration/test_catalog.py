@@ -1,9 +1,9 @@
 """P1: both importers, and what a CSV must not be able to do."""
 import pytest
-from app.services import catalog
+from app.services import csv_import
 from conftest import ROOT, until
 
-HEAD = ",".join(catalog.COLUMNS) + "\n"
+HEAD = ",".join(csv_import.COLUMNS) + "\n"
 GOOD = "1,Mug,A mug,12,cad,home,https://example.com/a.jpg,2026-01-02\n"
 
 

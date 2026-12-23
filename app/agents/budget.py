@@ -1,17 +1,39 @@
-"""Scores every shot and says which ones it would give real video. Code does the granting (services/progress.py)."""
-from app.agents import base
-from app.agents.base import Call
+"""Scores every shot and says which ones it would give real video.
+
+It only gives scores. services/video_grants.py decides and spends.
+"""
+from app.agents.base import Call, Question, ask, require, shorten_to_fit
 from app.agents.prompts import BUDGET
 from app.agents.schemas import Decision, Decisions
 from app.core.config import settings
 
 
-def score(mode: str, call: Call, shots: list[dict], units_left: float) -> list[Decision]:
-    def check(a: Decisions):
-        base.need(sorted(d.shot_id for d in a.decisions) == sorted(s["shot_id"] for s in shots), "not one decision per shot")
-        base.need(sum(d.want == "video" for d in a.decisions) >= min(3, len(shots) // 3), "too few shots ask for video")
+def score_shots(mode: str, call: Call, shots: list[dict], units_left: float) -> list[Decision]:
+    question = Question(
+        purpose="budget",
+        rules=BUDGET,
+        facts={
+            "shots": shots,
+            "video_units_left": units_left,
+            "units_per_clip": settings.clip_units,
+            "max_video_shots": settings.video_shots_per_batch,
+        },
+        answer_type=Decisions,
+        max_answer_tokens=2500,
+    )
+    shorten_to_fit(mode, question, "shots")
 
-    facts = {"shots": shots, "video_units_left": units_left, "units_per_clip": settings.clip_units,
-             "max_video_shots": settings.video_shots_per_batch}
-    facts, _ = base.fit(mode, BUDGET, facts, "shots", Decisions, 2500)
-    return base.ask(mode, call, "budget", BUDGET, facts, [], Decisions, 2500, check).decisions
+    def check_answer(answer: Decisions) -> None:
+        _check_decisions(answer, shots)
+
+    return ask(mode, call, question, check_answer).decisions
+
+
+def _check_decisions(answer: Decisions, shots: list[dict]) -> None:
+    answered_ids = sorted(decision.shot_id for decision in answer.decisions)
+    expected_ids = sorted(shot["shot_id"] for shot in shots)
+    require(answered_ids == expected_ids, "not one decision per shot")
+
+    want_video = [decision for decision in answer.decisions if decision.want == "video"]
+    fewest = min(3, len(shots) // 3)
+    require(len(want_video) >= fewest, "too few shots ask for video")

@@ -10,77 +10,179 @@ from app.models import AiCall, CriticResult, Product, Reel, Shot
 
 # ---------- Reels ----------
 
-def reels(db: Session, brand_id: int, batch_id: int, *states: str) -> Sequence[Reel]:
-    """By rank. All of them, or only those in one of `states`."""
-    query = select(Reel).where(Reel.brand_id == brand_id, Reel.batch_id == batch_id).order_by(Reel.rank)
-    return db.scalars(query.where(Reel.state.in_(states)) if states else query).all()
+def get_reels(db: Session, brand_id: int, batch_id: int) -> Sequence[Reel]:
+    query = (
+        select(Reel)
+        .where(Reel.brand_id == brand_id, Reel.batch_id == batch_id)
+        .order_by(Reel.rank)
+    )
+    return db.scalars(query).all()
 
 
-def without_shots(db: Session, brand_id: int, batch_id: int) -> Sequence[Reel]:
+def get_reels_in_states(
+    db: Session, brand_id: int, batch_id: int, states: list[str]
+) -> Sequence[Reel]:
+    query = (
+        select(Reel)
+        .where(Reel.brand_id == brand_id, Reel.batch_id == batch_id, Reel.state.in_(states))
+        .order_by(Reel.rank)
+    )
+    return db.scalars(query).all()
+
+
+def get_reels_without_shots(db: Session, brand_id: int, batch_id: int) -> Sequence[Reel]:
     has_shots = select(Shot.id).where(Shot.reel_id == Reel.id).exists()
-    return db.scalars(select(Reel).where(Reel.brand_id == brand_id, Reel.batch_id == batch_id, Reel.state == "queued", ~has_shots)).all()
+    query = select(Reel).where(
+        Reel.brand_id == brand_id,
+        Reel.batch_id == batch_id,
+        Reel.state == "queued",
+        ~has_shots,
+    )
+    return db.scalars(query).all()
 
 
-def products(db: Session, brand_id: int, batch_id: int) -> dict[int, Product]:
-    rows = db.scalars(select(Product).join(Reel, Reel.product_id == Product.id).where(Reel.brand_id == brand_id, Reel.batch_id == batch_id))
-    return {p.id: p for p in rows}
+def get_products_of_batch(db: Session, brand_id: int, batch_id: int) -> Sequence[Product]:
+    query = (
+        select(Product)
+        .join(Reel, Reel.product_id == Product.id)
+        .where(Reel.brand_id == brand_id, Reel.batch_id == batch_id)
+    )
+    return db.scalars(query).all()
 
 
-def queue_again(db: Session, brand_id: int, batch_id: int) -> None:
-    """The reels of a failed batch that have no file yet."""
-    db.execute(update(Reel).where(Reel.brand_id == brand_id, Reel.batch_id == batch_id, Reel.file_path.is_(None)).values(state="queued", error=None))
+def queue_unfinished_reels(db: Session, brand_id: int, batch_id: int) -> None:
+    """For the retry of a failed batch: reels that have no file yet start again."""
+    query = (
+        update(Reel)
+        .where(Reel.brand_id == brand_id, Reel.batch_id == batch_id, Reel.file_path.is_(None))
+        .values(state="queued", error=None)
+    )
+    db.execute(query)
 
 
 # ---------- Shots ----------
 
-def shots(db: Session, brand_id: int, batch_id: int) -> Sequence[Shot]:
-    """Every version, the oldest first."""
-    return db.scalars(select(Shot).join(Reel, Reel.id == Shot.reel_id)
-                      .where(Shot.brand_id == brand_id, Reel.batch_id == batch_id).order_by(Shot.version)).all()
+def get_all_shot_versions(db: Session, brand_id: int, batch_id: int) -> Sequence[Shot]:
+    """Every version of every shot, the oldest first."""
+    query = (
+        select(Shot)
+        .join(Reel, Reel.id == Shot.reel_id)
+        .where(Shot.brand_id == brand_id, Reel.batch_id == batch_id)
+        .order_by(Shot.version)
+    )
+    return db.scalars(query).all()
 
 
-def first_shots(db: Session, brand_id: int, batch_id: int) -> Sequence[Row[tuple[Shot, Reel, Product]]]:
-    """What the director wrote, in the order of the reels."""
-    return db.execute(select(Shot, Reel, Product).join(Reel, Reel.id == Shot.reel_id).join(Product, Product.id == Reel.product_id)
-                      .where(Shot.brand_id == brand_id, Reel.batch_id == batch_id, Shot.version == 1).order_by(Reel.rank, Shot.position)).all()
+def get_first_shots(
+    db: Session, brand_id: int, batch_id: int
+) -> Sequence[Row[tuple[Shot, Reel, Product]]]:
+    """What the director wrote at first, in the order of the reels, each with its reel and product."""
+    query = (
+        select(Shot, Reel, Product)
+        .join(Reel, Reel.id == Shot.reel_id)
+        .join(Product, Product.id == Reel.product_id)
+        .where(Shot.brand_id == brand_id, Reel.batch_id == batch_id, Shot.version == 1)
+        .order_by(Reel.rank, Shot.position)
+    )
+    return db.execute(query).all()
 
 
-def latest_shots(db: Session, brand_id: int, reel_id: int) -> Sequence[Shot]:
+def get_latest_shots(db: Session, brand_id: int, reel_id: int) -> Sequence[Shot]:
     """The newest version of each position."""
-    other = aliased(Shot)
-    newest = select(func.max(other.version)).where(other.reel_id == Shot.reel_id, other.position == Shot.position).scalar_subquery()
-    return db.scalars(select(Shot).where(Shot.brand_id == brand_id, Shot.reel_id == reel_id, Shot.version == newest).order_by(Shot.position)).all()
+    other_shot = aliased(Shot)
+    newest_version = (
+        select(func.max(other_shot.version))
+        .where(other_shot.reel_id == Shot.reel_id, other_shot.position == Shot.position)
+        .scalar_subquery()
+    )
+    query = (
+        select(Shot)
+        .where(
+            Shot.brand_id == brand_id, Shot.reel_id == reel_id, Shot.version == newest_version
+        )
+        .order_by(Shot.position)
+    )
+    return db.scalars(query).all()
 
 
-def shot_version(db: Session, brand_id: int, reel_id: int, position: int, version: int) -> Shot | None:
-    return db.scalar(select(Shot).where(Shot.brand_id == brand_id, Shot.reel_id == reel_id, Shot.position == position, Shot.version == version))
+def get_shot_version(
+    db: Session, brand_id: int, reel_id: int, position: int, version: int
+) -> Shot | None:
+    query = select(Shot).where(
+        Shot.brand_id == brand_id,
+        Shot.reel_id == reel_id,
+        Shot.position == position,
+        Shot.version == version,
+    )
+    return db.scalar(query)
 
 
-def give_up_unfinished(db: Session, brand_id: int, reel_id: int) -> None:
-    db.execute(update(Shot).where(Shot.brand_id == brand_id, Shot.reel_id == reel_id, Shot.state != "done").values(state="needs_person"))
+def mark_unfinished_shots(db: Session, brand_id: int, reel_id: int) -> None:
+    """Every shot that is not done now needs a person."""
+    query = (
+        update(Shot)
+        .where(Shot.brand_id == brand_id, Shot.reel_id == reel_id, Shot.state != "done")
+        .values(state="needs_person")
+    )
+    db.execute(query)
 
 
-def waiting_for_video(db: Session, brand_id: int, batch_id: int) -> int:
+def count_shots_waiting_for_video(db: Session, brand_id: int, batch_id: int) -> int:
     """Shots of this batch that were granted video and have not booked it yet."""
-    booked = select(AiCall.id).where(AiCall.shot_id == Shot.id, AiCall.purpose == "video", AiCall.units > 0).exists()
-    return db.scalar(select(func.count(Shot.id)).join(Reel, Reel.id == Shot.reel_id)
-                     .where(Shot.brand_id == brand_id, Reel.batch_id == batch_id, Shot.version == 1, Shot.clip_no == 1, Shot.decision == "video",
-                            Shot.clip_path.is_(None), ~booked))
+    has_booked_video = (
+        select(AiCall.id)
+        .where(AiCall.shot_id == Shot.id, AiCall.purpose == "video", AiCall.units > 0)
+        .exists()
+    )
+    query = (
+        select(func.count(Shot.id))
+        .join(Reel, Reel.id == Shot.reel_id)
+        .where(
+            Shot.brand_id == brand_id,
+            Reel.batch_id == batch_id,
+            Shot.version == 1,
+            Shot.clip_no == 1,
+            Shot.decision == "video",
+            Shot.clip_path.is_(None),
+            ~has_booked_video,
+        )
+    )
+    return db.scalar(query)
 
 
-def unfinished_redos(db: Session) -> Sequence[Shot]:
-    """Of every brand: only for when the app starts."""
-    newest = select(func.max(Shot.id)).where(Shot.reel_id == Reel.id).correlate(Reel).scalar_subquery()
-    return db.scalars(select(Shot).join(Reel, Reel.id == Shot.reel_id).where(Reel.redoing, Shot.version > 1, Shot.id == newest)).all()
+def get_unfinished_redos_of_all_brands(db: Session) -> Sequence[Shot]:
+    """Only for when the app starts. The newest shot of a reel is the one being redone."""
+    newest_shot_id = (
+        select(func.max(Shot.id))
+        .where(Shot.reel_id == Reel.id)
+        .correlate(Reel)
+        .scalar_subquery()
+    )
+    query = (
+        select(Shot)
+        .join(Reel, Reel.id == Shot.reel_id)
+        .where(Reel.redoing, Shot.version > 1, Shot.id == newest_shot_id)
+    )
+    return db.scalars(query).all()
 
 
 # ---------- Critic ----------
 
-def critic_results(db: Session, brand_id: int, batch_id: int) -> Sequence[Row[tuple[CriticResult, Shot]]]:
-    return db.execute(select(CriticResult, Shot).join(Shot, Shot.id == CriticResult.shot_id).join(Reel, Reel.id == Shot.reel_id)
-                      .where(CriticResult.brand_id == brand_id, Reel.batch_id == batch_id).order_by(CriticResult.id)).all()
+def get_critic_results(
+    db: Session, brand_id: int, batch_id: int
+) -> Sequence[Row[tuple[CriticResult, Shot]]]:
+    """The oldest first, each with the shot it is about."""
+    query = (
+        select(CriticResult, Shot)
+        .join(Shot, Shot.id == CriticResult.shot_id)
+        .join(Reel, Reel.id == Shot.reel_id)
+        .where(CriticResult.brand_id == brand_id, Reel.batch_id == batch_id)
+        .order_by(CriticResult.id)
+    )
+    return db.execute(query).all()
 
 
 def add_critic_result(db: Session, brand_id: int, **values) -> None:
-    """Once for each clip: after a restart, the first verdict stays."""
-    db.execute(insert(CriticResult).values(brand_id=brand_id, **values).on_conflict_do_nothing())
+    """One result for each clip. If a restart checks a clip again, the first result stays."""
+    query = insert(CriticResult).values(brand_id=brand_id, **values).on_conflict_do_nothing()
+    db.execute(query)

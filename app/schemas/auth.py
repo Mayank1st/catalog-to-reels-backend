@@ -3,12 +3,12 @@ from typing import Literal
 from pydantic import BaseModel
 
 
-class Credentials(BaseModel):
+class LoginRequest(BaseModel):
     username: str
     password: str
 
 
-class Me(BaseModel):
+class UserResponse(BaseModel):
     username: str
     brand_name: str
     mode: Literal["fake", "live"]

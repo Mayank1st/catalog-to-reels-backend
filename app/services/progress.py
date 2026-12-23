@@ -1,164 +1,242 @@
-"""Everything the workers save on the way. Each function is one short transaction, so a restart carries on after the last one."""
+"""Everything the workers read and save on the way.
+
+Each function is one short transaction, so after a restart the work carries on from the last one.
+"""
 from pathlib import Path
 from typing import Sequence
 
-from app.agents.schemas import Decision, Pick, ShotPlan, Verdict
+from app.agents.schemas import Pick, ShotPlan, Verdict
 from app.core import clock
-from app.core.config import settings
 from app.db.session import read, write
 from app.models import Batch, Import, Product, Reel, Shot
-from app.repositories import base, catalog
-from app.repositories import batch as batches
-from app.repositories import reel as reels
+from app.repositories import base as base_repository
+from app.repositories import batch as batch_repository
+from app.repositories import catalog as catalog_repository
+from app.repositories import reel as reel_repository
+from app.schemas.catalog import RowError
 
 
 # ---------- After a restart ----------
 
 def fail_interrupted_imports() -> None:
+    error = RowError(row=0, message="The app restarted during this import. Import again.")
     with write() as db:
-        catalog.fail_running_imports(db, finished_at=clock.now(),
-                                     errors=[{"row": 0, "message": "The app restarted during this import. Import again."}])
+        catalog_repository.fail_running_imports_of_all_brands(
+            db, errors=[error.model_dump()], finished_at=clock.now()
+        )
 
 
-def unfinished() -> tuple[Sequence[Batch], Sequence[Shot]]:
-    """Batches and redos to carry on with."""
+def get_running_batches() -> Sequence[Batch]:
     with read() as db:
-        return batches.running(db), reels.unfinished_redos(db)
+        return batch_repository.get_running_batches_of_all_brands(db)
+
+
+def get_unfinished_redos() -> Sequence[Shot]:
+    with read() as db:
+        return reel_repository.get_unfinished_redos_of_all_brands(db)
 
 
 # ---------- An import ----------
 
-def import_loaded(brand_id: int, import_id: int, total: int) -> None:
+def save_import_total(brand_id: int, import_id: int, total: int) -> None:
     with write() as db:
-        base.change(db, Import, brand_id, import_id, total=total)
+        base_repository.update_row(db, Import, brand_id, import_id, total=total)
 
 
-def product_saved(brand_id: int, import_id: int, **values) -> None:
+def save_product(brand_id: int, import_id: int, **values) -> None:
     with write() as db:
-        catalog.save_product(db, brand_id, import_id=import_id, **values)
-        base.change(db, Import, brand_id, import_id, done=Import.done + 1)
+        catalog_repository.save_product(db, brand_id, import_id=import_id, **values)
+        # `Import.done + 1` is counted by the database, because six threads save products at once
+        base_repository.update_row(db, Import, brand_id, import_id, done=Import.done + 1)
 
 
-def import_finished(brand_id: int, import_id: int, errors: list[dict]) -> None:
+def finish_import(brand_id: int, import_id: int, errors: list[RowError]) -> None:
+    """The new catalog replaces the old one."""
     with write() as db:
-        catalog.activate(db, brand_id, import_id)
-        base.change(db, Import, brand_id, import_id, state="done", errors=errors, finished_at=clock.now())
+        catalog_repository.activate_products_of_import(db, brand_id, import_id)
+        base_repository.update_row(
+            db,
+            Import,
+            brand_id,
+            import_id,
+            state="done",
+            errors=[error.model_dump() for error in errors],
+            finished_at=clock.now(),
+        )
 
 
-def import_failed(brand_id: int, import_id: int, errors: list[dict]) -> None:
+def fail_import(brand_id: int, import_id: int, errors: list[RowError]) -> None:
     """The brand keeps the catalog it had."""
     with write() as db:
-        base.change(db, Import, brand_id, import_id, state="failed", errors=errors, finished_at=clock.now())
+        base_repository.update_row(
+            db,
+            Import,
+            brand_id,
+            import_id,
+            state="failed",
+            errors=[error.model_dump() for error in errors],
+            finished_at=clock.now(),
+        )
 
 
 # ---------- A batch ----------
 
-def get(model, brand_id: int, row_id: int):
+def get_row(model, brand_id: int, row_id: int):
     with read() as db:
-        return base.get(db, model, brand_id, row_id)
+        return base_repository.get_row(db, model, brand_id, row_id)
 
 
-def set_batch(batch: Batch, **values) -> None:
+def update_batch(batch: Batch, **values) -> None:
     with write() as db:
-        base.change(db, Batch, batch.brand_id, batch.id, **values)
+        base_repository.update_row(db, Batch, batch.brand_id, batch.id, **values)
 
 
-def reels_of(batch: Batch, *states: str) -> Sequence[Reel]:
+def get_reels(batch: Batch) -> Sequence[Reel]:
     with read() as db:
-        return reels.reels(db, batch.brand_id, batch.id, *states)
+        return reel_repository.get_reels(db, batch.brand_id, batch.id)
 
 
-def products_for_sale(brand_id: int) -> Sequence[Product]:
+def get_unfinished_reels(batch: Batch) -> Sequence[Reel]:
+    states = ["queued", "making", "assembling"]
     with read() as db:
-        return catalog.for_sale(db, brand_id)
+        return reel_repository.get_reels_in_states(db, batch.brand_id, batch.id, states)
 
 
-def picked(batch: Batch, picks: list[Pick]) -> None:
+def get_products_for_sale(brand_id: int) -> Sequence[Product]:
+    with read() as db:
+        return catalog_repository.get_products_for_sale(db, brand_id)
+
+
+def save_picks(batch: Batch, picks: list[Pick]) -> None:
+    """One new reel for each product the planner picked."""
     with write() as db:
-        db.add_all(Reel(brand_id=batch.brand_id, batch_id=batch.id, **p.model_dump()) for p in picks)
+        for pick in picks:
+            reel = Reel(
+                brand_id=batch.brand_id,
+                batch_id=batch.id,
+                product_id=pick.product_id,
+                rank=pick.rank,
+                reason=pick.reason,
+            )
+            db.add(reel)
 
 
-def reels_to_direct(batch: Batch) -> Sequence[Reel]:
+def get_reels_without_shots(batch: Batch) -> Sequence[Reel]:
     with read() as db:
-        return reels.without_shots(db, batch.brand_id, batch.id)
+        return reel_repository.get_reels_without_shots(db, batch.brand_id, batch.id)
 
 
-def directed(reel: Reel, plans: list[ShotPlan]) -> None:
+def save_shots(reel: Reel, plans: list[ShotPlan]) -> None:
+    """The three shots the director wrote."""
     with write() as db:
-        db.add_all(Shot(brand_id=reel.brand_id, reel_id=reel.id, position=i, **p.model_dump()) for i, p in enumerate(plans, 1))
+        for position, plan in enumerate(plans, start=1):
+            shot = Shot(
+                brand_id=reel.brand_id,
+                reel_id=reel.id,
+                position=position,
+                **plan.model_dump(),
+            )
+            db.add(shot)
 
 
-def shots_to_budget(batch: Batch) -> Sequence[tuple[Shot, Reel, Product]]:
+def get_first_shots(batch: Batch) -> Sequence[tuple[Shot, Reel, Product]]:
     with read() as db:
-        return reels.first_shots(db, batch.brand_id, batch.id)
-
-
-def _ordinal(n: int) -> str:
-    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
-
-
-def grant(brand_id: int, decisions: list[Decision], order: dict[int, int], units_left: float) -> None:
-    """The agent scored and asked. This code spends: best score first, until a limit is reached. `order` settles a tie."""
-    asked = sorted((d for d in decisions if d.want == "video"), key=lambda d: (d.drift_risk - d.motion_value, order[d.shot_id]))
-    limit = min(settings.video_shots_per_batch, int(units_left // settings.clip_units))
-    with write() as db:
-        for d in decisions:
-            decision, reason = "cheap", d.reason
-            if d.want == "video":
-                place = asked.index(d) + 1
-                if d.motion_value <= d.drift_risk:
-                    reason = f"Asked for video, but the risk of changing the product is not worth it. {d.reason}"
-                elif place <= limit:
-                    decision, reason = "video", f"Ranked {_ordinal(place)} of {len(asked)} that asked for video. {d.reason}"
-                elif limit < settings.video_shots_per_batch:
-                    reason = f"Ranked {_ordinal(place)}, but today's free video clips left: {limit}. {d.reason}"
-                else:
-                    reason = f"Ranked {_ordinal(place)}; the limit is {limit} video shots. {d.reason}"
-            base.change(db, Shot, brand_id, d.shot_id, motion_value=d.motion_value, drift_risk=d.drift_risk, want=d.want, decision=decision,
-                        decision_reason=reason)
+        return reel_repository.get_first_shots(db, batch.brand_id, batch.id)
 
 
 # ---------- A reel ----------
 
-def set_reel(reel: Reel, **values) -> None:
+def update_reel(reel: Reel, **values) -> None:
     with write() as db:
-        base.change(db, Reel, reel.brand_id, reel.id, **values)
+        base_repository.update_row(db, Reel, reel.brand_id, reel.id, **values)
 
 
-def latest_shots(reel: Reel) -> Sequence[Shot]:
+def get_latest_shots(reel: Reel) -> Sequence[Shot]:
     with read() as db:
-        return reels.latest_shots(db, reel.brand_id, reel.id)
+        return reel_repository.get_latest_shots(db, reel.brand_id, reel.id)
 
 
-def reel_stopped(reel: Reel, error: str) -> None:
+def stop_reel(reel: Reel, error: str) -> None:
+    """The reel could not be made. Its unfinished shots, and the reel itself, now need a person."""
     with write() as db:
-        reels.give_up_unfinished(db, reel.brand_id, reel.id)
-        base.change(db, Reel, reel.brand_id, reel.id, state="needs_person", error=error)
+        reel_repository.mark_unfinished_shots(db, reel.brand_id, reel.id)
+        base_repository.update_row(
+            db, Reel, reel.brand_id, reel.id, state="needs_person", error=error
+        )
 
 
 # ---------- A shot ----------
 
-def set_shot(shot: Shot, **values) -> None:
+def update_shot(shot: Shot, **values) -> None:
     with write() as db:
-        base.change(db, Shot, shot.brand_id, shot.id, **values)
+        base_repository.update_row(db, Shot, shot.brand_id, shot.id, **values)
 
 
-def shot_version(shot: Shot, version: int) -> Shot:
+def get_previous_version(shot: Shot) -> Shot:
     with read() as db:
-        return reels.shot_version(db, shot.brand_id, shot.reel_id, shot.position, version)
+        return reel_repository.get_shot_version(
+            db, shot.brand_id, shot.reel_id, shot.position, shot.version - 1
+        )
 
 
-def judged(shot: Shot, verdict: Verdict | None, problem: str | None, frames: list[Path]) -> None:
-    """The critic's answer and what follows from it, saved together: done, one more try, or a person. No answer is never a pass."""
-    first = shot.clip_no == 1
-    if verdict and verdict.passed:
-        after = dict(state="done", note=shot.note if first else "The critic failed the first clip and passed this one.")
-    elif verdict and first:
-        after = dict(state="rendering", clip_no=2, clip_path=None, note="Redoing once: the critic did not pass the first clip.")
+def save_verdict(
+    shot: Shot, verdict: Verdict | None, problem: str | None, frames: list[Path]
+) -> None:
+    """Save the critic's answer and what happens next, together.
+
+    `verdict` is None when the critic did not answer; `problem` then says why.
+    """
+    if verdict is not None:
+        answer = verdict.model_dump()
     else:
-        after = dict(state="needs_person", note="The critic did not pass this clip twice." if verdict else "The critic could not check this clip.")
-    answer = verdict.model_dump() if verdict else dict(verdict=None, shape_ok=None, colour_ok=None, logo_text_ok=None, added_objects=[], issue=problem)
+        answer = {
+            "verdict": None,
+            "shape_ok": None,
+            "colour_ok": None,
+            "logo_text_ok": None,
+            "added_objects": [],
+            "issue": problem,
+        }
+
     with write() as db:
-        reels.add_critic_result(db, shot.brand_id, shot_id=shot.id, attempt=shot.clip_no, clip_kind=shot.decision, frames=[str(f) for f in frames],
-                                checked_at=clock.now(), **answer)
-        base.change(db, Shot, shot.brand_id, shot.id, attempt=1, retry_at=None, **after)
+        reel_repository.add_critic_result(
+            db,
+            shot.brand_id,
+            shot_id=shot.id,
+            attempt=shot.clip_no,
+            clip_kind=shot.decision,
+            frames=[str(frame) for frame in frames],
+            checked_at=clock.now(),
+            **answer,
+        )
+        next_step = _get_next_step(shot, verdict)
+        base_repository.update_row(
+            db, Shot, shot.brand_id, shot.id, attempt=1, retry_at=None, **next_step
+        )
+
+
+def _get_next_step(shot: Shot, verdict: Verdict | None) -> dict:
+    """The shot is done, or gets one more clip, or needs a person. No answer never counts as a pass."""
+    is_first_clip = shot.clip_no == 1
+
+    if verdict is None:
+        return {"state": "needs_person", "note": "The critic could not check this clip."}
+
+    if verdict.passed:
+        if is_first_clip:
+            # The retry messages of this check have overwritten the note, so put back what it said
+            return {"state": "done", "note": shot.note}
+        return {
+            "state": "done",
+            "note": "The critic failed the first clip and passed this one.",
+        }
+
+    if is_first_clip:
+        return {
+            "state": "rendering",
+            "clip_no": 2,
+            "clip_path": None,  # no clip path means: make a clip
+            "note": "Redoing once: the critic did not pass the first clip.",
+        }
+
+    return {"state": "needs_person", "note": "The critic did not pass this clip twice."}

@@ -1,4 +1,7 @@
-"""What routes ask for: a session to read with, and who is logged in. The brand always comes from the login, never from the request."""
+"""What routes ask for. FastAPI runs these functions first and passes their results to the route.
+
+The brand always comes from the login cookie, never from the request.
+"""
 from typing import Annotated, Iterator
 
 from fastapi import Depends, Request
@@ -6,27 +9,29 @@ from sqlalchemy.orm import Session
 
 from app.db.session import read
 from app.models import User
-from app.services import auth
+from app.services import auth as auth_service
 
 
-def read_session() -> Iterator[Session]:
-    """Services that write open their own transaction, because where it begins and ends is part of the rule it protects."""
+def get_db() -> Iterator[Session]:
+    """A session for reading. Services that write open their own transaction."""
     with read() as db:
         yield db
 
 
-ReadDb = Annotated[Session, Depends(read_session, scope="function")]  # closed before the reply is sent, however long a video takes
+# scope="function" closes the session before the reply is sent, however long a video takes to send
+DbSession = Annotated[Session, Depends(get_db, scope="function")]
 
 
-def current_user(request: Request, db: ReadDb) -> User:
-    return auth.current_user(db, request.session.get("user_id"))
+def get_current_user(request: Request, db: DbSession) -> User:
+    user_id = request.session.get("user_id")
+    return auth_service.get_logged_in_user(db, user_id)
 
 
-CurrentUser = Annotated[User, Depends(current_user)]
+CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
-def current_brand(user: CurrentUser) -> int:
+def get_current_brand_id(user: CurrentUser) -> int:
     return user.brand_id
 
 
-Brand = Annotated[int, Depends(current_brand)]
+CurrentBrandId = Annotated[int, Depends(get_current_brand_id)]

@@ -1,11 +1,14 @@
-"""R6: the real critic on two clips that must fail and one that must pass. Saves frames and answers to evidence/.
+"""Rule 6: the real critic on two clips that must fail and one that must pass.
 
-Needs AI_MODE=live and GROQ_API_KEY in .env. Uses 3 Groq requests and no video clip.
+Saves the frames and the answers in evidence/critic. Needs AI_MODE=live and GROQ_API_KEY in .env.
+Uses 3 Groq requests and no video clip.
 """
 import json
 import sys
+from dataclasses import dataclass
+from pathlib import Path
 
-from common import PHOTO, PRODUCT, ROOT, caller, settings
+from common import PHOTO, PRODUCT, ROOT, make_script_caller, settings
 from PIL import Image
 
 from app.agents import critic
@@ -13,46 +16,117 @@ from app.core.exceptions import CallFailed
 from app.media import cutout, frames
 from app.media.stage import Stage
 
-if settings.ai_mode != "live":
-    sys.exit("The fake critic compares nothing, so it proves nothing. Set AI_MODE=live and GROQ_API_KEY in .env first.")
-
-work = settings.data_dir / "critic_example"
-work.mkdir(parents=True, exist_ok=True)
-photo = work / "photo.jpg"
-photo.write_bytes(PHOTO.read_bytes())
-product = cutout.cut_out(photo) or cutout.card(photo)
+WORK_FOLDER = settings.data_dir / "critic_example"
+EVIDENCE_FOLDER = ROOT / "evidence" / "critic"
 
 
-def clip(name: str, picture):
-    out = work / f"{name}.mp4"
-    frames.cheap_clip(Stage(picture, "hero"), "zoom_in", 3.5, out)
-    return out
+@dataclass
+class Case:
+    name: str
+    product_title: str
+    photo: Path
+    clip: Path
+    clip_kind: str
+    should_pass: bool
 
 
-def recoloured():
-    """The same shoes with red and green swapped, on purpose."""
-    image = Image.open(product).convert("RGBA")
-    r, g, b, a = image.split()
-    path = work / "recoloured.png"
-    Image.merge("RGBA", (g, r, b, a)).save(path)
+def make_cases() -> list[Case]:
+    photo = WORK_FOLDER / "photo.jpg"
+    photo.write_bytes(PHOTO.read_bytes())
+    product = cutout.cut_out(photo)
+    if product is None:
+        product = cutout.card(photo)
+
+    # The real clip was made from the High Top Sneakers, so it is compared with that photo
+    hand = Case(
+        name="hand appears (real Wan clip)",
+        product_title="High Top Sneakers",
+        photo=ROOT / "fixtures" / "photos" / "high-top-sneakers.jpg",
+        clip=ROOT / "fixtures" / "wan_real_clip_with_hand.mp4",
+        clip_kind="video",
+        should_pass=False,
+    )
+    recoloured = Case(
+        name="product recoloured on purpose",
+        product_title=PRODUCT["title"],
+        photo=photo,
+        clip=make_clip("recoloured", swap_red_and_green(product)),
+        clip_kind="cheap",
+        should_pass=False,
+    )
+    unchanged = Case(
+        name="unchanged product",
+        product_title=PRODUCT["title"],
+        photo=photo,
+        clip=make_clip("unchanged", product),
+        clip_kind="cheap",
+        should_pass=True,
+    )
+    return [hand, recoloured, unchanged]
+
+
+def make_clip(name: str, picture: Path) -> Path:
+    clip = WORK_FOLDER / f"{name}.mp4"
+    frames.cheap_clip(Stage(picture, "hero"), "zoom_in", 3.5, clip)
+    return clip
+
+
+def swap_red_and_green(picture: Path) -> Path:
+    red, green, blue, alpha = Image.open(picture).convert("RGBA").split()
+    path = WORK_FOLDER / "recoloured.png"
+    Image.merge("RGBA", (green, red, blue, alpha)).save(path)
     return path
 
 
-# The real clip was made from the High Top Sneakers, so it is compared with that photo
-HIGH_TOP = "High Top Sneakers", ROOT / "fixtures" / "photos" / "high-top-sneakers.jpg"
-CANVAS = PRODUCT["title"], photo
-cases = [("hand appears (real Wan clip)", *HIGH_TOP, ROOT / "fixtures" / "wan_real_clip_with_hand.mp4", "video", False),
-         ("product recoloured on purpose", *CANVAS, clip("recoloured", recoloured()), "cheap", False),
-         ("unchanged product", *CANVAS, clip("unchanged", product), "cheap", True)]
-evidence, results = ROOT / "evidence" / "critic", []
-for i, (name, title, real_photo, path, kind, should_pass) in enumerate(cases, 1):
-    pictures = frames.critic_frames(path, evidence / f"case{i}")
+def run_case(number: int, case: Case) -> dict:
+    clip_frames = frames.critic_frames(case.clip, EVIDENCE_FOLDER / f"case{number}")
     try:
-        verdict = critic.criticise("live", caller(f"critic{i}"), title, kind, "hero", real_photo, pictures)
-        passed, answer = verdict.passed, verdict.model_dump()
-    except CallFailed as e:  # keep the other cases, and never count this one as right
-        passed, answer = None, {"error": str(e)}
-    results.append({"case": name, "should_pass": should_pass, "passed": passed, "answer": answer})
-    print("OK   " if passed == should_pass else "WRONG" if passed is not None else "NO ANSWER", name, "->", answer)
-(evidence / "result.json").write_text(json.dumps({"model": settings.vision_model, "results": results}, indent=2))
-sys.exit(0 if all(r["passed"] == r["should_pass"] for r in results) else 1)
+        verdict = critic.check_clip(
+            "live",
+            make_script_caller(f"critic{number}"),
+            product_title=case.product_title,
+            clip_kind=case.clip_kind,
+            role="hero",
+            photo=case.photo,
+            frames=clip_frames,
+        )
+        passed = verdict.passed
+        answer = verdict.model_dump()
+    except CallFailed as error:  # keep the other cases, and never count this one as right
+        passed = None
+        answer = {"error": str(error)}
+
+    if passed is None:
+        outcome = "NO ANSWER"
+    elif passed == case.should_pass:
+        outcome = "OK"
+    else:
+        outcome = "WRONG"
+    print(outcome, case.name, "->", answer)
+    return {
+        "case": case.name,
+        "should_pass": case.should_pass,
+        "passed": passed,
+        "answer": answer,
+    }
+
+
+def main() -> int:
+    if settings.ai_mode != "live":
+        print("The fake critic compares nothing, so it proves nothing.")
+        print("Set AI_MODE=live and GROQ_API_KEY in .env first.")
+        return 1
+
+    WORK_FOLDER.mkdir(parents=True, exist_ok=True)
+    results = []
+    for number, case in enumerate(make_cases(), start=1):
+        results.append(run_case(number, case))
+
+    report = {"model": settings.vision_model, "results": results}
+    (EVIDENCE_FOLDER / "result.json").write_text(json.dumps(report, indent=2))
+
+    all_right = all(result["passed"] == result["should_pass"] for result in results)
+    return 0 if all_right else 1
+
+
+sys.exit(main())

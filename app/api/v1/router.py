@@ -3,5 +3,10 @@ from fastapi import APIRouter
 from app.api.v1.routes import auth, batches, catalog, media, quota, reels, shots
 
 router = APIRouter(prefix="/api")
-for routes in (auth, catalog, batches, reels, shots, quota, media):
-    router.include_router(routes.router)
+router.include_router(auth.router)
+router.include_router(catalog.router)
+router.include_router(batches.router)
+router.include_router(reels.router)
+router.include_router(shots.router)
+router.include_router(quota.router)
+router.include_router(media.router)

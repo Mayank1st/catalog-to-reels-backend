@@ -1,6 +1,6 @@
-"""One typed question to a model. The agents never call each other and never spend anything: the workers read the answers and act.
+"""How every agent asks its model one question and gets a checked answer.
 
-`call` is the ledger's `call`, already told whom it is for. Agents get it as an argument, so they know nothing about the budget.
+The agents never call each other and never spend anything. The workers read the answers and act.
 """
 from pathlib import Path
 from typing import Callable
@@ -11,50 +11,108 @@ from app import integrations
 from app.core.config import settings
 from app.core.exceptions import BadResponse
 
+# Makes one AI call within the budget: call(purpose, model, units, call_provider) -> result.
+# workers/ledger_caller.py creates it
 Call = Callable[..., dict]
+
+# Limits that Groq's strict mode does not list as supported
+UNSUPPORTED_LIMITS = {"minLength", "maxLength", "minimum", "maximum", "minItems", "maxItems"}
+
+
+class Question(BaseModel):
+    """One question to a model."""
+
+    purpose: str
+    rules: str  # the prompt
+    facts: dict  # the input data, sent as JSON
+    images: list[Path] = []
+    answer_type: type[BaseModel]
+    max_answer_tokens: int
+
+
+def ask(
+    mode: str,
+    call: Call,
+    question: Question,
+    check_answer: Callable[[BaseModel], None] | None = None,
+) -> BaseModel:
+    """Ask, and return the answer as a Pydantic object.
+
+    An answer that breaks the schema, or a rule in `check_answer`, counts as a failed attempt.
+    """
+    model = integrations.text_model(mode, vision=bool(question.images))
+    schema = strict_schema(question.answer_type)
+
+    def call_model(job) -> tuple[dict, int | None]:
+        raw_answer, tokens = model.ask(
+            question.purpose,
+            question.rules,
+            question.facts,
+            question.images,
+            schema,
+            question.max_answer_tokens,
+        )
+        answer = question.answer_type.model_validate(raw_answer)
+        if check_answer:
+            check_answer(answer)
+        return answer.model_dump(), tokens
+
+    question_tokens = model.size(question.rules, question.facts, question.images, schema)
+    units = question_tokens + question.max_answer_tokens
+    result = call(question.purpose, model, units, call_model)
+    return question.answer_type.model_validate(result)
 
 
 def strict_schema(model: type[BaseModel]) -> dict:
-    """Pydantic's schema in the strict form: closed objects, and no limits on length or size, which Groq does not list as
-    supported. The prompts state those, and Pydantic checks them in the answer."""
-    limits = {"minLength", "maxLength", "minimum", "maximum", "minItems", "maxItems"}
+    """Pydantic's JSON schema in the strict form Groq wants: no extra fields, and no limits.
 
-    def tidy(node):
-        if isinstance(node, list):
-            return [tidy(v) for v in node]
-        if not isinstance(node, dict):
-            return node
-        closed = {"additionalProperties": False} if node.get("type") == "object" else {}
-        return {k: tidy(v) for k, v in node.items() if k not in limits} | closed
-
-    return tidy(model.model_json_schema())
+    The prompts state the limits, and Pydantic checks them in the answer.
+    """
+    return _make_strict(model.model_json_schema())
 
 
-def ask(mode: str, call: Call, purpose: str, rules: str, facts: dict, images: list[Path], answer: type[BaseModel],
-        room: int, check=lambda a: None) -> BaseModel:
-    """A reply that breaks the schema or a rule in `check` counts as a failed attempt. `room` is the most tokens it may take."""
-    model, schema = integrations.text_model(mode, vision=bool(images)), strict_schema(answer)
+def _make_strict(node):
+    """A schema is dicts and lists inside each other, so this function calls itself for each part."""
+    if isinstance(node, list):
+        return [_make_strict(item) for item in node]
+    if not isinstance(node, dict):
+        return node
 
-    def do(job):
-        raw, tokens = model.ask(purpose, rules, facts, images, schema, room)
-        parsed = answer.model_validate(raw)
-        check(parsed)
-        return parsed.model_dump(), tokens
+    strict = {}
+    for key, value in node.items():
+        if key not in UNSUPPORTED_LIMITS:
+            strict[key] = _make_strict(value)
+    if node.get("type") == "object":
+        strict["additionalProperties"] = False
+    return strict
 
-    units = model.size(rules, facts, images, schema) + room
-    return answer.model_validate(call(purpose, model.provider, model.model, units, model.limits, do))
 
+def shorten_to_fit(mode: str, question: Question, list_name: str) -> bool:
+    """Shorten descriptions and tags in facts[list_name] until the question fits in one minute's tokens.
 
-def fit(mode: str, rules: str, facts: dict, key: str, answer: type[BaseModel], room: int) -> tuple[dict, bool]:
-    """Shorten the descriptions and tags in facts[key] until the question fits in one minute's tokens. Also says if it does."""
+    Returns False if it is still too long without them.
+    """
     model = integrations.text_model(mode)
+    schema = strict_schema(question.answer_type)
+
     for length in (600, 200, 100, 0):
-        facts = {**facts, key: [{**row, "description": row["description"][:length], "tags": row["tags"][:length]} for row in facts[key]]}
-        if model.size(rules, facts, [], strict_schema(answer)) + room <= settings.tokens_per_minute:
-            return facts, True
-    return facts, False
+        shorter_rows = []
+        for row in question.facts[list_name]:
+            shorter_row = {
+                **row,
+                "description": row["description"][:length],
+                "tags": row["tags"][:length],
+            }
+            shorter_rows.append(shorter_row)
+        question.facts = {**question.facts, list_name: shorter_rows}
+
+        question_tokens = model.size(question.rules, question.facts, [], schema)
+        if question_tokens + question.max_answer_tokens <= settings.tokens_per_minute:
+            return True
+    return False
 
 
-def need(ok: bool, problem: str) -> None:
-    if not ok:
+def require(is_ok: bool, problem: str) -> None:
+    """Refuse the answer if a rule does not hold. The ledger then tries again."""
+    if not is_ok:
         raise BadResponse(problem)

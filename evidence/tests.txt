@@ -1,4 +1,4 @@
-Fake providers only. No live AI call was made. Run on 2026-12-24 00:31, in 4 parallel groups:
+Fake providers only. No live AI call was made. Run on 2026-12-24 01:37, in 4 parallel groups:
 tests/integration/test_r1_isolation.py::test_every_route_hides_the_other_brand PASSED
 tests/integration/test_r1_isolation.py::test_lists_are_empty_for_the_other_brand PASSED
 tests/integration/test_r1_isolation.py::test_a_brand_in_the_request_is_ignored PASSED
@@ -18,15 +18,6 @@ tests/integration/test_r3_budget.py::test_refused_calls_give_their_units_back PA
 tests/integration/test_r3_budget.py::test_a_whole_batch_stays_inside_the_limit[270-3] PASSED
 tests/integration/test_r3_budget.py::test_a_whole_batch_stays_inside_the_limit[90-2] PASSED
 tests/integration/test_r3_budget.py::test_a_whole_batch_stays_inside_the_limit[44-0] PASSED
-tests/integration/test_r7_logging.py::test_calls_made_equal_calls_logged_including_failures PASSED
-tests/integration/test_r7_logging.py::test_no_key_in_files_or_history PASSED
-tests/integration/test_database.py::test_a_write_holds_the_lock_from_its_first_look PASSED
-tests/integration/test_database.py::test_a_failed_write_leaves_nothing PASSED
-tests/integration/test_database.py::test_looking_does_not_wait_for_a_write PASSED
-tests/integration/test_database.py::test_the_database_itself_refuses_a_second_running_batch PASSED
-tests/integration/test_database.py::test_the_migrations_make_the_tables_that_the_models_describe PASSED
-tests/integration/test_database.py::test_a_database_from_before_alembic_is_kept PASSED
-============================= 27 passed in 13.77s ==============================
 tests/integration/test_r5_fallback.py::test_video_failure_falls_back_to_cheap_motion[error0-9-0] PASSED
 tests/integration/test_r5_fallback.py::test_video_failure_falls_back_to_cheap_motion[error1-3-0] PASSED
 tests/integration/test_r5_fallback.py::test_video_failure_falls_back_to_cheap_motion[error2-3-135] PASSED
@@ -37,19 +28,25 @@ tests/integration/test_r5_fallback.py::test_one_director_failure_leaves_the_othe
 tests/integration/test_r5_fallback.py::test_voice_failure_needs_a_person_and_has_no_file PASSED
 tests/integration/test_r5_fallback.py::test_a_bad_reply_is_retried_then_used PASSED
 tests/integration/test_r5_fallback.py::test_waits_grow_and_follow_retry_after PASSED
-tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[429-body0-headers0-False-7] PASSED
-tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[429-body1-headers1-False-7.5] PASSED
-tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[429-body2-headers2-True-1800] PASSED
-tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[413-body3-headers3-True-None] PASSED
-tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[429-body4-headers4-False-30] PASSED
-tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[403-body5-headers5-True-None] PASSED
-tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[503-body6-headers6-False-None] PASSED
-tests/integration/test_critic_redo.py::test_changed_then_fixed PASSED
-tests/integration/test_critic_redo.py::test_changed_twice_needs_a_person PASSED
-tests/integration/test_critic_redo.py::test_anything_short_of_a_clean_pass_is_not_a_pass[answer0] PASSED
-tests/integration/test_critic_redo.py::test_anything_short_of_a_clean_pass_is_not_a_pass[answer1] PASSED
-tests/integration/test_critic_redo.py::test_anything_short_of_a_clean_pass_is_not_a_pass[answer2] PASSED
-tests/integration/test_critic_redo.py::test_redo_uses_cheap_motion_when_no_clip_is_left PASSED
+tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[429-headers0-False-7] PASSED
+tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[429-headers1-False-7.5] PASSED
+tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[429-headers2-True-1800] PASSED
+tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[429-headers3-False-30] PASSED
+tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[413-headers4-True-None] PASSED
+tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[403-headers5-True-None] PASSED
+tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[503-headers6-False-None] PASSED
+============================= 36 passed in 20.83s ==============================
+tests/integration/test_r4_resume.py::test_killed_and_restarted[while the directors write] PASSED
+tests/integration/test_r4_resume.py::test_killed_and_restarted[while a photo is being sent] PASSED
+tests/integration/test_r4_resume.py::test_killed_and_restarted[while a video job is at the provider] PASSED
+tests/integration/test_r4_resume.py::test_killed_and_restarted[after the first video clip] PASSED
+============================== 4 passed in 23.32s ==============================
+tests/integration/test_r7_logging.py::test_calls_made_equal_calls_logged_including_failures PASSED
+tests/integration/test_r7_logging.py::test_no_key_in_files_or_history PASSED
+tests/integration/test_review.py::test_comment_remakes_only_that_shot PASSED
+tests/integration/test_review.py::test_a_failed_redo_keeps_the_old_reel_and_says_so PASSED
+tests/integration/test_review.py::test_decisions PASSED
+tests/integration/test_review.py::test_player_can_seek_and_download PASSED
 tests/integration/test_video_costs.py::test_a_clip_is_made_and_costs_one PASSED
 tests/integration/test_video_costs.py::test_what_the_space_says_decides_the_cost[listen0-exceeded your free ZeroGPU quota-1-0] PASSED
 tests/integration/test_video_costs.py::test_what_the_space_says_decides_the_cost[listen1-No GPU was available-3-0] PASSED
@@ -64,22 +61,11 @@ tests/integration/test_video_costs.py::test_a_stream_that_never_answers_is_given
 tests/integration/test_video_costs.py::test_a_failed_shot_cannot_take_another_shots_clip PASSED
 tests/integration/test_video_costs.py::test_a_free_refusal_is_tried_again_and_every_shot_gets_its_clip PASSED
 tests/integration/test_video_costs.py::test_a_used_up_quota_costs_nothing_and_says_why PASSED
-tests/integration/test_catalog.py::test_mock_shop_gives_29_products PASSED
-tests/integration/test_catalog.py::test_sample_csv PASSED
-tests/integration/test_catalog.py::test_bad_rows_reject_the_file_and_keep_the_old_catalog PASSED
-tests/integration/test_catalog.py::test_unusable_files_are_refused[] PASSED
-tests/integration/test_catalog.py::test_unusable_files_are_refused[a,b\n1,2\n] PASSED
-tests/integration/test_catalog.py::test_unusable_files_are_refused[id,title,description,price,currency,tags,image_url,published_at\n] PASSED
-tests/integration/test_catalog.py::test_unusable_files_are_refused[\xff\xfe\x00] PASSED
-tests/integration/test_catalog.py::test_too_few_products_cannot_start PASSED
-tests/integration/test_batch.py::test_captions_and_price_tag_show_the_same_price PASSED
-tests/integration/test_batch.py::test_a_batch_has_5_reasoned_picks_and_15_reasoned_decisions PASSED
-============================= 47 passed in 19.70s ==============================
-tests/integration/test_r4_resume.py::test_killed_and_restarted[while the directors write] PASSED
-tests/integration/test_r4_resume.py::test_killed_and_restarted[while a photo is being sent] PASSED
-tests/integration/test_r4_resume.py::test_killed_and_restarted[while a video job is at the provider] PASSED
-tests/integration/test_r4_resume.py::test_killed_and_restarted[after the first video clip] PASSED
-============================== 4 passed in 23.74s ==============================
+tests/integration/test_scripts.py::test_one_reel_spends_one_clip_even_if_every_shot_asks_and_the_critic_fails_it PASSED
+tests/integration/test_scripts.py::test_check_providers_spends_one_clip_even_if_it_fails PASSED
+tests/integration/test_scripts.py::test_one_reel_uses_the_clip_that_check_providers_made PASSED
+tests/integration/test_scripts.py::test_running_check_providers_again_keeps_its_clip PASSED
+============================= 24 passed in 11.19s ==============================
 tests/unit/test_agents.py::test_true_prices_pass[Yours today for only $180 at last] PASSED
 tests/unit/test_agents.py::test_true_prices_pass[It is 180 dollars at the store today] PASSED
 tests/unit/test_agents.py::test_true_prices_pass[This boot is now CAD 180.00] PASSED
@@ -130,12 +116,26 @@ tests/unit/test_photos.py::test_a_pale_lining_is_noticed_and_a_small_loss_is_put
 tests/unit/test_photos.py::test_two_products_with_one_photo_are_cut_out_at_the_same_time PASSED
 tests/unit/test_photos.py::test_a_photo_that_cannot_be_cut_out_becomes_a_card_with_untouched_pixels PASSED
 tests/unit/test_settings.py::test_no_env_file_can_make_a_test_live PASSED
-tests/integration/test_review.py::test_comment_remakes_only_that_shot PASSED
-tests/integration/test_review.py::test_a_failed_redo_keeps_the_old_reel_and_says_so PASSED
-tests/integration/test_review.py::test_decisions PASSED
-tests/integration/test_review.py::test_player_can_seek_and_download PASSED
-tests/integration/test_scripts.py::test_one_reel_spends_one_clip_even_if_every_shot_asks_and_the_critic_fails_it PASSED
-tests/integration/test_scripts.py::test_check_providers_spends_one_clip_even_if_it_fails PASSED
-tests/integration/test_scripts.py::test_one_reel_uses_the_clip_that_check_providers_made PASSED
-tests/integration/test_scripts.py::test_running_check_providers_again_keeps_its_clip PASSED
-============================= 58 passed in 11.13s ==============================
+tests/integration/test_batch.py::test_captions_and_price_tag_show_the_same_price PASSED
+tests/integration/test_batch.py::test_a_batch_has_5_reasoned_picks_and_15_reasoned_decisions PASSED
+tests/integration/test_catalog.py::test_mock_shop_gives_29_products PASSED
+tests/integration/test_catalog.py::test_sample_csv PASSED
+tests/integration/test_catalog.py::test_bad_rows_reject_the_file_and_keep_the_old_catalog PASSED
+tests/integration/test_catalog.py::test_unusable_files_are_refused[] PASSED
+tests/integration/test_catalog.py::test_unusable_files_are_refused[a,b\n1,2\n] PASSED
+tests/integration/test_catalog.py::test_unusable_files_are_refused[id,title,description,price,currency,tags,image_url,published_at\n] PASSED
+tests/integration/test_catalog.py::test_unusable_files_are_refused[\xff\xfe\x00] PASSED
+tests/integration/test_catalog.py::test_too_few_products_cannot_start PASSED
+tests/integration/test_critic_redo.py::test_changed_then_fixed PASSED
+tests/integration/test_critic_redo.py::test_changed_twice_needs_a_person PASSED
+tests/integration/test_critic_redo.py::test_anything_short_of_a_clean_pass_is_not_a_pass[answer0] PASSED
+tests/integration/test_critic_redo.py::test_anything_short_of_a_clean_pass_is_not_a_pass[answer1] PASSED
+tests/integration/test_critic_redo.py::test_anything_short_of_a_clean_pass_is_not_a_pass[answer2] PASSED
+tests/integration/test_critic_redo.py::test_redo_uses_cheap_motion_when_no_clip_is_left PASSED
+tests/integration/test_database.py::test_a_write_holds_the_lock_from_its_first_look PASSED
+tests/integration/test_database.py::test_a_failed_write_leaves_nothing PASSED
+tests/integration/test_database.py::test_looking_does_not_wait_for_a_write PASSED
+tests/integration/test_database.py::test_the_database_itself_refuses_a_second_running_batch PASSED
+tests/integration/test_database.py::test_the_migrations_make_the_tables_that_the_models_describe PASSED
+tests/integration/test_database.py::test_a_database_from_before_alembic_is_kept PASSED
+============================= 72 passed in 16.25s ==============================

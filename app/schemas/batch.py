@@ -2,27 +2,31 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.schemas.reel import ReelOut
+from app.schemas.reel import ReelResponse
 
 
-class RunToken(BaseModel):
+class RunTokenResponse(BaseModel):
     run_token: str
 
 
-class BatchStarted(BaseModel):
+class StartBatchRequest(BaseModel):
+    run_token: str
+
+
+class StartBatchResponse(BaseModel):
     batch_id: str
     created: bool
 
 
-class BatchRetried(BaseModel):
+class RetryBatchResponse(BaseModel):
     state: Literal["planning"] = "planning"
 
 
-class BatchOut(BaseModel):
+class BatchResponse(BaseModel):
     id: str
     mode: Literal["fake", "live"]
     state: Literal["planning", "directing", "budgeting", "making", "review", "failed"]
     error: str | None
     started_at: str
     finished_at: str | None
-    reels: list[ReelOut]
+    reels: list[ReelResponse]

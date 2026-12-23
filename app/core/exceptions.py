@@ -29,7 +29,8 @@ class NotRun(Exception):
 
     def __init__(self, message: str, retry_after: float | None = None, final: bool = False):
         super().__init__(message)
-        self.retry_after, self.final = retry_after, final
+        self.retry_after = retry_after  # seconds, if the provider said how long to wait
+        self.final = final  # True: trying again would not help
 
 
 class BadResponse(Exception):

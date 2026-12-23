@@ -97,10 +97,12 @@ app/
   main.py          puts the app together
   api/             deps (session, user, brand), errors, v1/routes: one file per kind of thing
   schemas/         what requests and replies look like
-  services/        the rules: auth, catalog, batch, review, ledger, and progress (what the workers save)
+  services/        the rules: auth, catalog, csv_import, batch, batch_response, review, quota,
+                   ledger (budget), video_grants (who gets video), progress (what the workers save)
   repositories/    the only place with queries
   models/          the tables
-  workers/         background work: runner, catalog import, batch, reel, shot
+  workers/         background work: runner, catalog import, batch, reel, shot; facts (what agents are
+                   told) and ledger_caller (connects the agents to the ledger)
   agents/          planner, director, budget, critic; their prompts and answer types
   integrations/    the agents' model (Groq), Wan video, mock.shop, photo downloads, and the fakes
   media/           cut-out, set, frames, captions, voice, music, final edit
@@ -112,7 +114,13 @@ tests/             unit, integration
 
 A request goes route -> service -> repository -> model. Workers call services, agents, media and integrations. `tests/unit/test_layers.py` fails if a file reaches past its neighbour.
 
-**Start reading here:** [ledger.py](app/services/ledger.py), the one door for every AI call (budget, duplicates, retries, log), then [workers/batch.py](app/workers/batch.py), the steps of a batch from top to bottom.
+**Start reading here:**
+
+1. [workers/batch.py](app/workers/batch.py): the steps of a batch from top to bottom
+2. [workers/shot.py](app/workers/shot.py): voice, clip and critic for one shot
+3. [services/ledger.py](app/services/ledger.py): the one door for every AI call (budget, duplicates, retries, log)
+4. [services/video_grants.py](app/services/video_grants.py): how code decides which shots get real video
+5. [api/v1/routes/batches.py](app/api/v1/routes/batches.py) and [services/batch.py](app/services/batch.py): one request from route to database
 
 ## Settings
 
@@ -143,7 +151,7 @@ The login cookie decides the brand. Anything of another brand is a 404.
 | `GET /api/quota` | What is left of the free limits |
 | `GET /api/reels/{id}/video`, `/api/products/{id}/photo`, `/api/products/{id}/cutout`, `/api/critic-results/{id}/frames/{1-5}` | Files |
 
-**Where the contract lives:** in `app/schemas`. With the app running, http://localhost:8000/docs shows every request, reply and error. The frontend's `lib/types.ts` describes the same shapes by hand. This repo decides; change both together. `app/media/stage.py`, `app/media/captions.py` and the frontend's `reel-frame.tsx` and `use-tone.ts` also share the numbers that place the product, so the preview looks like the reel.
+**Where the contract lives:** in `app/schemas`. With the app running, http://localhost:8000/docs shows every request, reply and error. The frontend's `src/types` describes the same shapes by hand. This repo decides; change both together. `app/media/stage.py`, `colour.py`, `captions.py` and the frontend's `reel-layout.ts`, `reel-title.ts` and `color.ts` also share the numbers that place the product, so the preview looks like the reel.
 
 ## The rules, and where they are proven
 

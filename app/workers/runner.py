@@ -10,26 +10,31 @@ from app.workers.reel import run_redo
 log = logging.getLogger("worker")
 
 
-def _start(target, *args) -> None:
-    threading.Thread(target=target, args=args, daemon=True).start()
+def _start_thread(function, *args) -> None:
+    # daemon: the app can stop without waiting for the thread. The work is saved step by step
+    thread = threading.Thread(target=function, args=args, daemon=True)
+    thread.start()
 
 
-def start_import(brand_id: int, import_id: int, load) -> None:
-    _start(run_import, brand_id, import_id, load)
+def start_import(brand_id: int, import_id: int, load_products) -> None:
+    _start_thread(run_import, brand_id, import_id, load_products)
 
 
 def start_batch(brand_id: int, batch_id: int) -> None:
-    _start(run_batch, brand_id, batch_id)
+    _start_thread(run_batch, brand_id, batch_id)
 
 
 def start_redo(brand_id: int, shot_id: int) -> None:
-    _start(run_redo, brand_id, shot_id)
+    _start_thread(run_redo, brand_id, shot_id)
 
 
-def resume() -> None:
-    """Called once when the app starts."""
+def resume_unfinished_work() -> None:
+    """Called once, when the app starts."""
     progress.fail_interrupted_imports()
-    batches, redos = progress.unfinished()
+    # Read both lists before starting anything, so that nothing is started twice
+    batches = progress.get_running_batches()
+    redos = progress.get_unfinished_redos()
+
     for batch in batches:
         log.info("resuming batch %s", batch.id)
         start_batch(batch.brand_id, batch.id)

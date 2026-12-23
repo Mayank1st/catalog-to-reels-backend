@@ -8,36 +8,50 @@ from itsdangerous import BadSignature, URLSafeSerializer
 from app.core.config import settings
 
 
+# ---------- Passwords ----------
+
 def hash_password(password: str, salt: str | None = None) -> str:
-    salt = salt or secrets.token_hex(16)
-    return salt + "$" + hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=2**14, r=8, p=1).hex()
+    """Returns "salt$hash". A new password gets a new random salt."""
+    if salt is None:
+        salt = secrets.token_hex(16)
+    digest = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=2**14, r=8, p=1)
+    return f"{salt}${digest.hex()}"
 
 
-def password_ok(password: str, stored: str) -> bool:
-    return secrets.compare_digest(hash_password(password, stored.split("$")[0]), stored)
+def is_password_correct(password: str, stored: str) -> bool:
+    """Hash the typed password with the stored salt, and compare the two."""
+    salt = stored.split("$")[0]
+    return secrets.compare_digest(hash_password(password, salt), stored)
 
+
+# ---------- Session cookie ----------
 
 @cache
-def session_key() -> str:
+def get_session_key() -> str:
     """Made on first start and kept in data/, out of git."""
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     path = settings.data_dir / "session.key"
     if not path.exists():
-        path.touch(mode=0o600)
+        path.touch(mode=0o600)  # only this user may read it
         path.write_text(secrets.token_hex(32))
     return path.read_text()
 
 
-def _run_tokens() -> URLSafeSerializer:
-    return URLSafeSerializer(session_key(), salt="run-token")
+# ---------- Run token: one per opened start form ----------
+
+def _get_run_token_signer() -> URLSafeSerializer:
+    return URLSafeSerializer(get_session_key(), salt="run-token")
 
 
-def new_run_token(brand_id: int) -> str:
-    return _run_tokens().dumps([brand_id, secrets.token_urlsafe(12)])
+def create_run_token(brand_id: int) -> str:
+    random_part = secrets.token_urlsafe(12)
+    return _get_run_token_signer().dumps([brand_id, random_part])
 
 
-def run_token_ok(token: str, brand_id: int) -> bool:
+def is_run_token_valid(token: str, brand_id: int) -> bool:
+    """We signed it, and it was made for this brand."""
     try:
-        return _run_tokens().loads(token)[0] == brand_id
+        token_brand_id, _ = _get_run_token_signer().loads(token)
     except BadSignature:
         return False
+    return token_brand_id == brand_id

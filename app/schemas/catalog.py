@@ -3,7 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
-class ProductOut(BaseModel):
+class ProductResponse(BaseModel):
     id: str
     title: str
     price: str
@@ -15,11 +15,13 @@ class ProductOut(BaseModel):
 
 
 class RowError(BaseModel):
+    """One bad row of an import, with its row number in the file."""
+
     row: int
     message: str
 
 
-class ImportOut(BaseModel):
+class ImportResponse(BaseModel):
     source: str
     state: Literal["running", "done", "failed"]
     done: int
@@ -28,10 +30,26 @@ class ImportOut(BaseModel):
     finished_at: str | None
 
 
-class Catalog(BaseModel):
-    products: list[ProductOut]
-    last_import: ImportOut | None = Field(serialization_alias="import")
+class CatalogResponse(BaseModel):
+    products: list[ProductResponse]
+    # `import` is a reserved word in Python, so the field has another name here
+    last_import: ImportResponse | None = Field(serialization_alias="import")
 
 
-class ImportStarted(BaseModel):
+class ImportStartedResponse(BaseModel):
     state: Literal["running"] = "running"
+
+
+class ImportedProduct(BaseModel):
+    """One product as it comes from mock.shop or from a CSV, before it is saved."""
+
+    row: int
+    id: str
+    title: str
+    description: str
+    price: str
+    currency: str
+    tags: str
+    image_url: str
+    published_at: str
+    available: bool

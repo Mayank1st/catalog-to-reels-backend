@@ -7,8 +7,8 @@ import sql
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from app.db.base import Base
-from app.db.init import init
-from app.db.session import engine, read, write
+from app.db.init import init_database
+from app.db.session import get_engine, read, write
 from app.models import Batch, Brand
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -52,13 +52,13 @@ def test_the_database_itself_refuses_a_second_running_batch():
 
 
 def test_the_migrations_make_the_tables_that_the_models_describe():
-    with engine().connect() as connection:
+    with get_engine().connect() as connection:
         assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
 
 
 def test_a_database_from_before_alembic_is_kept():
     sql.run("DROP TABLE alembic_version")
     sql.run("UPDATE brands SET name = 'Mine' WHERE id = 1")
-    init()
+    init_database()
     assert sql.one("SELECT name FROM brands WHERE id = 1")[0] == "Mine"
     assert sql.one("SELECT version_num FROM alembic_version")[0] == "0001"

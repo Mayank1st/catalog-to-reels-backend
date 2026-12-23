@@ -39,7 +39,7 @@ fi
 cd "$WEB"
 [ -d node_modules ] && [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci --no-fund --no-audit
 # Build again only when a source file or the API port changed
-if [ "$(cat .next/built-for 2>/dev/null)" != "$API_PORT" ] || [ -n "$(find app components lib public next.config.ts package-lock.json -newer .next/built-for -print -quit)" ]; then
+if [ "$(cat .next/built-for 2>/dev/null)" != "$API_PORT" ] || [ -n "$(find src public next.config.ts package-lock.json -newer .next/built-for -print -quit)" ]; then
   npm run build
   echo "$API_PORT" > .next/built-for
 fi

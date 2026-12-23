@@ -4,9 +4,13 @@ from sqlalchemy.orm import Session
 from app.models import User
 
 
-def get(db: Session, user_id: int | None) -> User | None:
+def get_by_id(db: Session, user_id: int) -> User | None:
     return db.scalar(select(User).where(User.id == user_id))
 
 
-def by_name(db: Session, username: str) -> User | None:
+def get_by_username(db: Session, username: str) -> User | None:
     return db.scalar(select(User).where(User.username == username))
+
+
+def has_users(db: Session) -> bool:
+    return db.scalar(select(User.id).limit(1)) is not None

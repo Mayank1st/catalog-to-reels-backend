@@ -1,6 +1,5 @@
 """P2 to P4: what the agents may answer, and how they talk to the real service."""
 import json
-from functools import partial
 
 import httpx
 import pytest
@@ -10,7 +9,8 @@ from app.agents.schemas import Decisions, Picks, ReelPlan, ShotPlan, Verdict
 from app.core.config import settings
 from app.core.exceptions import BadResponse, CallFailed, NotRun
 from app.integrations import llm
-from app.services import ledger
+from app.models import Batch
+from app.workers.ledger_caller import make_caller
 from PIL import Image
 
 BOOT = {"title": "Boot", "price": "180.00", "currency": "CAD"}
@@ -36,7 +36,7 @@ def test_wrong_prices_and_long_text_fail(over):
 
 @pytest.mark.parametrize("said", ["Boot. $180.", "Boot. 180 dollars.", "Boot. CAD 180.00.", "Boot. 180 Canadian dollars.", "Boot. CAD 180."])
 def test_a_price_is_always_written_the_same_way(said):
-    assert director.tidy(shot(role="cta", voice_over=said), BOOT).voice_over == "Boot. CAD 180."
+    assert director.tidy_shot(shot(role="cta", voice_over=said), BOOT).voice_over == "Boot. CAD 180."
 
 
 def test_schemas_follow_the_strict_rules():
@@ -76,7 +76,7 @@ def groq(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "vision_tokens_per_minute", None)  # no waiting
     photo = tmp_path / "photo.jpg"
     Image.new("RGB", (1400, 1400)).save(photo)
-    return sent, answers, lambda n=0: critic.criticise("live", partial(ledger.call, ledger.Scope(1, 1, f"shot:{n}")), "Boot", "video", "hero", photo, [photo] * 5)
+    return sent, answers, lambda n=0: critic.check_clip("live", make_caller(Batch(id=1, brand_id=1, run=1), f"shot:{n}"), "Boot", "video", "hero", photo, [photo] * 5)
 
 
 def said(answer, reason="stop", tokens=2900):
@@ -115,8 +115,8 @@ def test_each_model_has_its_own_minute_cap():
 @pytest.mark.parametrize("letter, count", [("D", 500), ("\u0939", 500), ("\u0939", 29)])
 def test_a_big_catalog_still_fits_in_one_minute(monkeypatch, letter, count):
     seen = []
-    monkeypatch.setattr(base, "ask", lambda mode, call, purpose, rules, facts, images, answer, room, check:
-                        seen.append((facts["products"], llm.Text(False).size(rules, facts, [], base.strict_schema(answer)) + room)) or Picks.model_construct(picks=[]))
-    planner.plan("live", None, [{"product_id": i, "title": letter * 40, "description": letter * 600, "tags": letter * 200, "photo": str(i)} for i in range(count)])
+    monkeypatch.setattr(planner, "ask", lambda mode, call, q, check:
+                        seen.append((q.facts["products"], llm.Text(False).size(q.rules, q.facts, [], base.strict_schema(q.answer_type)) + q.max_answer_tokens)) or Picks.model_construct(picks=[]))
+    planner.pick_products("live", None, [{"product_id": i, "title": letter * 40, "description": letter * 600, "tags": letter * 200, "photo": str(i)} for i in range(count)])
     products, tokens = seen[0]
     assert tokens <= settings.tokens_per_minute and len(products) >= 29

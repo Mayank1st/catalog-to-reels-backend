@@ -2,25 +2,31 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.exceptions import LoginNeeded
-from app.core.security import password_ok
+from app.core.security import is_password_correct
 from app.models import User
-from app.repositories import user as users
-from app.schemas.auth import Credentials, Me
+from app.repositories import user as user_repository
+from app.schemas.auth import LoginRequest, UserResponse
 
 
-def login(db: Session, body: Credentials) -> User:
-    user = users.by_name(db, body.username.strip().lower())
-    if not user or not password_ok(body.password, user.password_hash):
+def login(db: Session, request: LoginRequest) -> User:
+    username = request.username.strip().lower()
+    user = user_repository.get_by_username(db, username)
+    if user is None or not is_password_correct(request.password, user.password_hash):
         raise LoginNeeded("Wrong username or password")
     return user
 
 
-def current_user(db: Session, user_id: int | None) -> User:
-    user = users.get(db, user_id)
-    if not user:
+def get_logged_in_user(db: Session, user_id: int | None) -> User:
+    """`user_id` comes from the session cookie. It is None when nobody is logged in."""
+    if user_id is None:
+        raise LoginNeeded("Log in first")
+    user = user_repository.get_by_id(db, user_id)
+    if user is None:
         raise LoginNeeded("Log in first")
     return user
 
 
-def me(user: User) -> Me:
-    return Me(username=user.username, brand_name=user.brand.name, mode=settings.ai_mode)
+def build_user_response(user: User) -> UserResponse:
+    return UserResponse(
+        username=user.username, brand_name=user.brand.name, mode=settings.ai_mode
+    )
