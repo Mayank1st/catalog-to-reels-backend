@@ -167,6 +167,8 @@ class FakeText:
         if self.drift_once and facts["clip_kind"] == "video":
             self.drift_once = False
             return {
+                "items_in_photo": 1,
+                "items_in_frames": [1, 1, 1, 1, 1],
                 "verdict": "changed",
                 "shape_ok": False,
                 "colour_ok": True,
@@ -178,6 +180,8 @@ class FakeText:
                 ),
             }
         return {
+            "items_in_photo": 1,
+            "items_in_frames": [1, 1, 1, 1, 1],
             "verdict": "same",
             "shape_ok": True,
             "colour_ok": True,

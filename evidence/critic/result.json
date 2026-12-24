@@ -1,0 +1,91 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "results": [
+    {
+      "case": "hand appears (real Wan clip)",
+      "should_pass": false,
+      "passed": false,
+      "answer": {
+        "items_in_photo": 2,
+        "items_in_frames": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "verdict": "changed",
+        "shape_ok": true,
+        "colour_ok": true,
+        "logo_text_ok": true,
+        "added_objects": [
+          "In frames 3 and 4, a hand and arm appear and interact with the right shoe."
+        ],
+        "issue": "In frames 3 and 4, a hand is seen touching and squeezing the right sneaker, which introduces an extraneous object and alters the product's static presentation."
+      }
+    },
+    {
+      "case": "one shoe disappears (real Wan clip)",
+      "should_pass": false,
+      "passed": false,
+      "answer": {
+        "items_in_photo": 2,
+        "items_in_frames": [
+          2,
+          2,
+          2,
+          2,
+          1
+        ],
+        "verdict": "changed",
+        "shape_ok": false,
+        "colour_ok": true,
+        "logo_text_ok": true,
+        "added_objects": [],
+        "issue": "The product changes from a pair of shoes in Frames 1-4 to a single shoe in Frame 5."
+      }
+    },
+    {
+      "case": "product recoloured on purpose",
+      "should_pass": false,
+      "passed": false,
+      "answer": {
+        "items_in_photo": 2,
+        "items_in_frames": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "verdict": "changed",
+        "shape_ok": true,
+        "colour_ok": false,
+        "logo_text_ok": true,
+        "added_objects": [],
+        "issue": "In all frames, the product appears in a dark purple color, which differs significantly from the green color shown in the original photo."
+      }
+    },
+    {
+      "case": "unchanged product",
+      "should_pass": true,
+      "passed": true,
+      "answer": {
+        "items_in_photo": 2,
+        "items_in_frames": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "verdict": "same",
+        "shape_ok": true,
+        "colour_ok": true,
+        "logo_text_ok": true,
+        "added_objects": [],
+        "issue": null
+      }
+    }
+  ]
+}

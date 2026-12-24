@@ -1,7 +1,7 @@
-"""Rule 6: the real critic on two clips that must fail and one that must pass.
+"""Rule 6: the real critic on three clips that must fail and one that must pass.
 
 Saves the frames and the answers in evidence/critic. Needs AI_MODE=live and GROQ_API_KEY in .env.
-Uses 3 Groq requests and no video clip.
+Uses 4 Groq requests and no video clip.
 """
 import json
 import sys
@@ -46,6 +46,15 @@ def make_cases() -> list[Case]:
         clip_kind="video",
         should_pass=False,
     )
+    # The other real clip starts well. Then one shoe leaves the picture and the other fades
+    disappears = Case(
+        name="one shoe disappears (real Wan clip)",
+        product_title=PRODUCT["title"],
+        photo=PHOTO,
+        clip=ROOT / "fixtures" / "wan_real_clip_shoe_disappears.mp4",
+        clip_kind="video",
+        should_pass=False,
+    )
     recoloured = Case(
         name="product recoloured on purpose",
         product_title=PRODUCT["title"],
@@ -62,7 +71,7 @@ def make_cases() -> list[Case]:
         clip_kind="cheap",
         should_pass=True,
     )
-    return [hand, recoloured, unchanged]
+    return [hand, disappears, recoloured, unchanged]
 
 
 def make_clip(name: str, picture: Path) -> Path:

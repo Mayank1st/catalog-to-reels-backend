@@ -6,3 +6,7 @@
 __pycache__/
 .pytest_cache/
 .DS_Store
+
+# Media made by live runs. The reels are handed in separately
+/evidence/live_reels/
+/evidence/critic/**/*.jpg

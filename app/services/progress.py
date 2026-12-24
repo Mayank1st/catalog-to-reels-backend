@@ -187,7 +187,8 @@ def save_verdict(
     `verdict` is None when the critic did not answer; `problem` then says why.
     """
     if verdict is not None:
-        answer = verdict.model_dump()
+        # The counts only help the model to look closely. They are in the ledger's log, not here
+        answer = verdict.model_dump(exclude={"items_in_photo", "items_in_frames"})
     else:
         answer = {
             "verdict": None,

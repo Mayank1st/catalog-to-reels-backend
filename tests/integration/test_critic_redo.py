@@ -8,7 +8,7 @@ from conftest import finished, provider_calls, start
 def critic_says(monkeypatch, *answers):
     """Scripted verdicts for the first pick's hero shot. Everything else passes."""
     ask, left = fakes.text.ask, list(answers)
-    good = {"verdict": "same", "shape_ok": True, "colour_ok": True, "logo_text_ok": True, "added_objects": [], "issue": None}
+    good = {"items_in_photo": 1, "items_in_frames": [1] * 5, "verdict": "same", "shape_ok": True, "colour_ok": True, "logo_text_ok": True, "added_objects": [], "issue": None}
 
     def scripted(purpose, rules, facts, images, schema, room):
         reply = ask(purpose, rules, facts, images, schema, room)

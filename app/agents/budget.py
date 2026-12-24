@@ -42,5 +42,6 @@ def _check_decisions(answer: Decisions, shots: list[dict]) -> None:
         for decision in answer.decisions
         if decision.want == "video"
     }
-    fewest = min(3, len(all_products))
+    # check_providers.py asks about a single shot, and that one may well be "cheap"
+    fewest = min(3, len(all_products), len(shots) // 3)
     require(len(products_that_want_video) >= fewest, "too few products ask for video")

@@ -19,6 +19,8 @@ def get_quota(db: Session) -> QuotaResponse:
     vision_model = integrations.text_model(settings.ai_mode, vision=True)
     vision_quota = _get_provider_quota(db, vision_model)
 
+    vision_quota.checks_left = int(vision_quota.left // settings.critic_units)
+
     return QuotaResponse(providers=[video_quota, vision_quota])
 
 
@@ -41,5 +43,6 @@ def _get_provider_quota(db: Session, model) -> ProviderQuota:
         reserved=usage.reserved,
         left=max(0, limit - usage.booked),
         clips_left=None,
+        checks_left=None,
         resets_at=resets_at,
     )

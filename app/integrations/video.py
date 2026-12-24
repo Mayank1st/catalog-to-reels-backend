@@ -22,6 +22,12 @@ NEGATIVE_PROMPT = (
     "extra objects, duplicate product, changing shape, morphing, melting, changing colour, "
     "camera shake, blurry, low quality"
 )
+# Added to every prompt. When the camera turns or pulls back, the model invents what the photo does not
+# show: seen live as a new label on a sandal, and as a shoe that disappeared
+CAMERA_RULE = (
+    "One continuous shot. The camera only moves slowly and straight towards the product. "
+    "It never turns or pulls back. The product stays still and exactly as in the image."
+)
 STEPS = 6
 
 # Words in the Space's answer that mean our job never got a GPU, so it cost nothing
@@ -141,7 +147,7 @@ class Wan:
             # two guidance scales, seed, random seed
             "data": [
                 image,
-                prompt,
+                f"{prompt} {CAMERA_RULE}",
                 STEPS,
                 NEGATIVE_PROMPT,
                 settings.clip_seconds,

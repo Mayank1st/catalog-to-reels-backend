@@ -37,6 +37,8 @@ class Space:
     def answer(self, request):
         step = request.url.path.split("/")[-1]
         self.asked.append(step)
+        if step == "join":
+            self.prompt = json.loads(request.content)["data"][1]
         if error := self.scripts.get(step):
             raise error
         return httpx.Response(200, **{"upload": {"json": ["/tmp/still.jpg"]}, "join": {"json": {"event_id": "e"}},
@@ -59,6 +61,7 @@ def test_a_clip_is_made_and_costs_one(monkeypatch, tmp_path):
     space = Space(monkeypatch)
     assert space.make(tmp_path) == (None, 45) and (tmp_path / "out.mp4").read_bytes() == b"clip"
     assert space.asked == ["upload", "config", "join", "data", "clip.mp4"]
+    assert space.prompt == f"push in {video.CAMERA_RULE}"  # without it the model invents parts of the product
 
 
 @pytest.mark.parametrize("listen, words, sent, units", [

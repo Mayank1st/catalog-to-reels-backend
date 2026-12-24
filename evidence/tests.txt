@@ -1,4 +1,4 @@
-Fake providers only. No live AI call was made. Run on 2026-12-24 09:01, in 4 parallel groups:
+Fake providers only. No live AI call was made. Run on 2026-12-24 14:11, in 4 parallel groups:
 tests/integration/test_r1_isolation.py::test_every_route_hides_the_other_brand PASSED
 tests/integration/test_r1_isolation.py::test_lists_are_empty_for_the_other_brand PASSED
 tests/integration/test_r1_isolation.py::test_a_brand_in_the_request_is_ignored PASSED
@@ -35,12 +35,12 @@ tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[429-head
 tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[413-headers4-True-None] PASSED
 tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[403-headers5-True-None] PASSED
 tests/integration/test_r5_fallback.py::test_real_adapters_read_refusals[503-headers6-False-None] PASSED
-============================= 36 passed in 14.78s ==============================
+============================= 36 passed in 14.61s ==============================
 tests/integration/test_r4_resume.py::test_killed_and_restarted[while the directors write] PASSED
 tests/integration/test_r4_resume.py::test_killed_and_restarted[while a photo is being sent] PASSED
 tests/integration/test_r4_resume.py::test_killed_and_restarted[while a video job is at the provider] PASSED
 tests/integration/test_r4_resume.py::test_killed_and_restarted[after the first video clip] PASSED
-============================== 4 passed in 23.17s ==============================
+============================== 4 passed in 23.19s ==============================
 tests/unit/test_agents.py::test_true_prices_pass[Yours today for only $180 at last] PASSED
 tests/unit/test_agents.py::test_true_prices_pass[It is 180 dollars at the store today] PASSED
 tests/unit/test_agents.py::test_true_prices_pass[This boot is now CAD 180.00] PASSED
@@ -58,13 +58,20 @@ tests/unit/test_agents.py::test_a_price_is_always_written_the_same_way[Boot. 180
 tests/unit/test_agents.py::test_a_price_is_always_written_the_same_way[Boot. CAD 180.] PASSED
 tests/unit/test_agents.py::test_schemas_follow_the_strict_rules PASSED
 tests/unit/test_agents.py::test_live_mode_without_keys_fails_loudly PASSED
-tests/unit/test_agents.py::test_the_critic_sends_two_pictures_and_books_the_real_tokens PASSED
+tests/unit/test_agents.py::test_the_critic_sends_two_pictures_and_keeps_the_estimate_booked PASSED
+tests/unit/test_agents.py::test_a_missing_item_fails_even_if_the_model_says_same[video-hero-False] PASSED
+tests/unit/test_agents.py::test_a_missing_item_fails_even_if_the_model_says_same[video-cta-False] PASSED
+tests/unit/test_agents.py::test_a_missing_item_fails_even_if_the_model_says_same[video-hook-True] PASSED
+tests/unit/test_agents.py::test_a_missing_item_fails_even_if_the_model_says_same[cheap-hero-True] PASSED
 tests/unit/test_agents.py::test_a_picture_is_booked_by_its_size PASSED
 tests/unit/test_agents.py::test_bad_answers_are_tried_again_and_never_pass PASSED
 tests/unit/test_agents.py::test_each_model_has_its_own_minute_cap PASSED
 tests/unit/test_agents.py::test_a_big_catalog_still_fits_in_one_minute[D-500] PASSED
 tests/unit/test_agents.py::test_a_big_catalog_still_fits_in_one_minute[\u0939-500] PASSED
 tests/unit/test_agents.py::test_a_big_catalog_still_fits_in_one_minute[\u0939-29] PASSED
+tests/unit/test_budget_answer.py::test_three_products_are_enough PASSED
+tests/unit/test_budget_answer.py::test_three_shots_of_one_product_are_not_enough PASSED
+tests/unit/test_budget_answer.py::test_a_single_shot_may_be_cheap PASSED
 tests/unit/test_captions.py::test_word_times_use_the_script_when_whisper_mishears PASSED
 tests/unit/test_captions.py::test_the_price_caption_follows_the_voice PASSED
 tests/unit/test_captions.py::test_name_price_and_caption_never_touch[Boot-1] PASSED
@@ -98,7 +105,9 @@ tests/unit/test_video_grants.py::test_the_best_three_scores_win PASSED
 tests/unit/test_video_grants.py::test_with_equal_scores_the_higher_ranked_product_wins PASSED
 tests/unit/test_video_grants.py::test_one_reel_cannot_take_all_clips PASSED
 tests/unit/test_video_grants.py::test_a_reel_gives_its_clip_to_its_best_shot PASSED
-tests/unit/test_video_grants.py::test_no_clip_when_the_risk_is_as_high_as_the_value PASSED
+tests/unit/test_video_grants.py::test_the_best_two_get_a_clip_whatever_their_score PASSED
+tests/unit/test_video_grants.py::test_the_third_clip_needs_a_value_above_its_risk PASSED
+tests/unit/test_video_grants.py::test_a_shot_that_did_not_ask_never_gets_a_clip PASSED
 tests/integration/test_batch.py::test_captions_and_price_tag_show_the_same_price PASSED
 tests/integration/test_batch.py::test_a_batch_has_5_reasoned_picks_and_15_reasoned_decisions PASSED
 tests/integration/test_catalog.py::test_mock_shop_gives_29_products PASSED
@@ -121,7 +130,7 @@ tests/integration/test_database.py::test_looking_does_not_wait_for_a_write PASSE
 tests/integration/test_database.py::test_the_database_itself_refuses_a_second_running_batch PASSED
 tests/integration/test_database.py::test_the_migrations_make_the_tables_that_the_models_describe PASSED
 tests/integration/test_database.py::test_a_database_from_before_alembic_is_kept PASSED
-============================== 80 passed in 9.22s ==============================
+============================== 89 passed in 9.48s ==============================
 tests/integration/test_r7_logging.py::test_calls_made_equal_calls_logged_including_failures PASSED
 tests/integration/test_r7_logging.py::test_no_key_in_files_or_history PASSED
 tests/integration/test_review.py::test_comment_remakes_only_that_shot PASSED
@@ -146,4 +155,4 @@ tests/integration/test_scripts.py::test_one_reel_spends_one_clip_even_if_every_s
 tests/integration/test_scripts.py::test_check_providers_spends_one_clip_even_if_it_fails PASSED
 tests/integration/test_scripts.py::test_one_reel_uses_the_clip_that_check_providers_made PASSED
 tests/integration/test_scripts.py::test_running_check_providers_again_keeps_its_clip PASSED
-============================== 24 passed in 7.66s ==============================
+============================== 24 passed in 7.77s ==============================

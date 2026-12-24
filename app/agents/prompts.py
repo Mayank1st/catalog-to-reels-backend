@@ -10,7 +10,8 @@ Choose products that look clearly different from each other: no two of the same 
 SHOT_RULES = """- on_screen_text: at most 6 words. voice_over: 8 to 11 words, one natural spoken sentence that fills the shot.
 - Say only what the product's own title and description say. No invented materials, features, discounts, reviews or urgency.
 - Never mention a price except the exact input price, written as its currency code and digits, for example "CAD 45". Never use a $ sign.
-- motion_prompt: for a video model that starts from the photo. Describe only slow camera movement and light. The product stays still and
+- motion_prompt: for a video model that starts from the photo. Describe only light and a slow, straight camera move closer to the product. The camera never
+  turns, tilts, circles or pulls back, because the model would invent the parts the photo does not show. The product stays still and
   unchanged in an empty studio. Never ask for people, hands, use of the product, text or new objects.
 - cheap_motion: zoom_in, zoom_out, pan or parallax. seconds: 3 to 5."""
 FRAMING = "The hook is a close-up that shows part of the product, the hero shows all of it, and the cta shows it small above a large price."
@@ -39,10 +40,15 @@ bands between frames belong to the sheet, not to the clip.
 The clip deliberately places the product on a coloured studio set with a new shadow, and moves the camera. A different background, light tint,
 shadow, size, position or slight tilt is expected and is NOT a change. So is the photo shown as a card with round corners.
 A close-up shows only part of the product: judge what is visible. What lies outside the frame is not missing.
-Look at the five frames one by one, and compare the product itself in each with image 1:
-- shape_ok: same outline, parts, proportions, straps, laces, seams, and number of items.
+First count, then judge:
+- items_in_photo: how many separate items image 1 shows. A pair of shoes is 2, one bag is 1.
+- items_in_frames: five numbers, how many separate items are visible in each frame, in order.
+Then look at the five frames one by one, and compare the product itself in each with image 1:
+- shape_ok: same outline, parts, proportions, straps, laces, seams, and number of items. False if in any frame an item is missing, added,
+  doubled, split, bent or see-through, or if the camera goes round to a side that image 1 does not show: that side is invented.
 - colour_ok: same product colours, allowing for studio light.
-- logo_text_ok: logos, text and patterns on the product are the same. True if the product has none in either.
+- logo_text_ok: logos, labels, text and patterns on the product are the same. False if a frame shows one that image 1 does not. True if the
+  product has none in either.
 - added_objects: anything in any frame, even one, that is neither the product nor the plain set, for example "hand". Empty if none.
 verdict: "same" only if every check passes in all five frames, "changed" if anything fails, "unsure" if you cannot tell.
 issue: one sentence naming the frame and what changed, or null if nothing did."""

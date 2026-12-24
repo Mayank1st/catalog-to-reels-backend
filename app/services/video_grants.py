@@ -2,6 +2,8 @@
 
 Best score first (motion value minus drift risk), until the batch limit or today's free units run out.
 A reel gets at most one clip, so one product can never take them all.
+The best 2 reels get a clip whatever their score, because the agent's numbers change from run to run
+and a batch needs some real video. The critic still checks every clip. The third needs a score above 0.
 """
 from typing import Sequence
 
@@ -63,12 +65,6 @@ def _decide(decision: Decision, ranking: list[int], clip_limit: int) -> tuple[st
     if decision.want == "cheap":
         return "cheap", decision.reason
 
-    if decision.motion_value <= decision.drift_risk:
-        return "cheap", (
-            "Asked for video, but the risk of changing the product is not worth it. "
-            f"{decision.reason}"
-        )
-
     if decision.shot_id not in ranking:
         return "cheap", (
             "Asked for video, but another shot of this reel won, and a reel gets at most 1 clip. "
@@ -77,6 +73,13 @@ def _decide(decision: Decision, ranking: list[int], clip_limit: int) -> tuple[st
 
     place = ranking.index(decision.shot_id) + 1
     place_text = _make_ordinal(place)
+    is_sure_of_a_clip = place <= settings.sure_video_shots_per_batch
+    if decision.motion_value <= decision.drift_risk and not is_sure_of_a_clip:
+        return "cheap", (
+            "Asked for video, but the risk of changing the product is not worth it. "
+            f"{decision.reason}"
+        )
+
     if place <= clip_limit:
         return "video", (
             f"Ranked {place_text} of {len(ranking)} reels that asked for video. {decision.reason}"

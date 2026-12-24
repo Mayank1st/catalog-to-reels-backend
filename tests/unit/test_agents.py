@@ -58,7 +58,7 @@ def test_live_mode_without_keys_fails_loudly():
         llm.Text(True).ask("planner", "", {}, [], {}, 100)
 
 
-SAME = {"verdict": "same", "shape_ok": True, "colour_ok": True, "logo_text_ok": True, "added_objects": [], "issue": None}
+SAME = {"items_in_photo": 1, "items_in_frames": [1] * 5, "verdict": "same", "shape_ok": True, "colour_ok": True, "logo_text_ok": True, "added_objects": [], "issue": None}
 
 
 @pytest.fixture
@@ -83,21 +83,34 @@ def said(answer, reason="stop", tokens=2900):
     return 200, {"choices": [{"finish_reason": reason, "message": {"content": json.dumps(answer)}}], "usage": {"total_tokens": tokens}}
 
 
-def test_the_critic_sends_two_pictures_and_books_the_real_tokens(groq):
+def test_the_critic_sends_two_pictures_and_keeps_the_estimate_booked(groq):
     sent, answers, criticise = groq
     answers.append(said(SAME))
     assert criticise().passed
     assert [p["type"] for p in sent[0]["messages"][0]["content"]] == ["text", "image_url", "image_url"]
     assert sent[0]["model"] == settings.vision_model and sent[0]["response_format"]["json_schema"]["strict"]
     row = sql.one("SELECT * FROM ai_calls")
-    assert (row["provider"], row["unit"], row["units"], row["tokens"]) == ("groq", "tokens", 2900, 2900)
+    # Groq says 2,900 but takes more from the limit, so the higher estimate stays booked
+    assert (row["provider"], row["unit"], row["tokens"]) == ("groq", "tokens", 2900) and row["units"] > 4000
+
+
+@pytest.mark.parametrize("kind, role, passes", [("video", "hero", False), ("video", "cta", False), ("video", "hook", True), ("cheap", "hero", True)])
+def test_a_missing_item_fails_even_if_the_model_says_same(monkeypatch, tmp_path, kind, role, passes):
+    """Seen live on 2026-12-24: the critic counted one shoe in frame 5, and still answered "same"."""
+    answer = Verdict(**{**SAME, "items_in_photo": 2, "items_in_frames": [2, 2, 2, 2, 1]})
+    monkeypatch.setattr(critic, "ask", lambda mode, call, question: answer)
+    photo = tmp_path / "photo.jpg"
+    Image.new("RGB", (90, 160)).save(photo)
+    verdict = critic.check_clip("live", None, "Canvas Sneakers", kind, role, photo, [photo] * 5)
+    assert verdict.passed is passes
+    assert (verdict.verdict, verdict.issue) == (("same", None) if passes else ("changed", "Frame 5 shows 1 item(s), the photo shows 2."))
 
 
 def test_a_picture_is_booked_by_its_size(groq):
     photo = settings.data_dir / "photo.jpg"
     text = llm.Text(True)
     tokens = lambda *pictures: text.size("", {}, pictures, {}) - text.size("", {}, [], {})
-    assert (tokens(photo), tokens(photo, photo)) == (576, 2048)  # 768x768 for the director, 1024x1024 each for the critic
+    assert (tokens(photo), tokens(photo, photo)) == (872, 3102)  # 768x768 for the director, 1024x1024 each for the critic
 
 
 def test_bad_answers_are_tried_again_and_never_pass(groq):
@@ -109,7 +122,7 @@ def test_bad_answers_are_tried_again_and_never_pass(groq):
 
 
 def test_each_model_has_its_own_minute_cap():
-    assert llm.Text(False).limits.per_minute == 7_800 and llm.Text(True).limits.per_minute == 4_000
+    assert llm.Text(False).limits.per_minute == 7_800 and llm.Text(True).limits.per_minute == 5_300
 
 
 @pytest.mark.parametrize("letter, count", [("D", 500), ("\u0939", 500), ("\u0939", 29)])

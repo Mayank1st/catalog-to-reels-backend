@@ -108,7 +108,7 @@ The first run installs packages, downloads the voice and word-timing models (abo
 3. Check both: `.venv/bin/python scripts/check_providers.py` (uses at most 1 of about 6 daily clips)
 4. Compare the token caps in `.env` with [your Groq limits](https://console.groq.com/settings/limits)
 
-A live batch should take about 18 minutes. That is an estimate from a stand-in for Groq; no whole batch has run live yet. The critic sets the pace, with one check a minute: the model that sees pictures is held to 4,000 tokens a minute, half of the free limit, because Groq's documents count more tokens for a picture than its usage numbers do. If `check_providers.py` says there is room, set `VISION_TOKENS_PER_MINUTE=7800`; a batch then takes about 10 minutes.
+A live batch takes about 14 minutes on Groq alone. The critic sets the pace, with one check a minute. One check takes almost 5,000 tokens from Groq's limit, although Groq's usage numbers say about 2,800, so the ledger books the higher number. One batch needs most of a day's free tokens for the model that sees pictures.
 
 Live mode sends product photos to Groq and to a public Hugging Face Space. Use demo products only.
 
@@ -123,7 +123,7 @@ Live mode sends product photos to Groq and to a public Hugging Face Space. Use d
 | bcrypt | Passwords are saved only as a slow, salted hash |
 | Alembic | Every change to the tables is a numbered file. The app applies new ones when it starts |
 | Pydantic | Every request, reply, agent answer and setting is a checked type before any code acts on it |
-| Groq: `gpt-oss-120b` for text, `qwen3.8-27b` for pictures | Free, fast, and answers in a fixed schema. Any OpenAI-compatible service can replace it from `.env` |
+| Groq: `gpt-oss-120b` for text, `qwen3.8-27b` for pictures | Free, fast, and answers in a fixed schema. Another service with the same API can replace it from `.env` |
 | Wan 2.2 on a public Hugging Face Space | Real image-to-video for $0: about 6 clips a day |
 | Kokoro and Whisper, on this computer | Voice and word timings with no quota |
 | Pillow and ffmpeg | Exact control of every frame, and product pixels stay untouched |
@@ -139,7 +139,7 @@ flowchart TD
     DB --> P[Planner: pick 5]
     P --> D[Director: 3 shots each]
     D --> B[Budget agent: scores all 15 shots]
-    B --> G{Code: among the best 3, and units reserved?}
+    B --> G{Code: among the best 3, one per reel, and units reserved?}
     G -->|yes| V[Wan 2.2 image-to-video]
     G -->|no| M[Cheap motion from the still]
     V -->|failed| M
@@ -159,7 +159,7 @@ flowchart TD
 |---|---|---|
 | Planner | 5 products with a reason | In this catalog, all different, no shared photo |
 | Director | Hook, hero and call to action | Order, length, word limits, exact price |
-| Budget | Motion value, drift risk and a wish per shot | Sorts by value minus risk and grants the best 3. **The model ranks; code spends** |
+| Budget | Motion value, drift risk and a wish per shot | Sorts by value minus risk and grants the best 3, at most one per reel. The best 2 always get a clip, the third only if its value is above its risk. **The model ranks; code spends** |
 | Critic | Shape, colour, logo, added objects | Anything short of a clean pass is not a pass |
 
 ## Folders
@@ -202,7 +202,7 @@ All in `.env`, explained in [.env.example](.env.example). `run.sh` makes the fil
 |---|---|
 | `AI_MODE` | `fake` or `live` |
 | `GROQ_API_KEY`, `HF_TOKEN` | Your keys, needed only for live |
-| `TOKENS_PER_MINUTE` (text model, 7,800), `VISION_TOKENS_PER_MINUTE` (picture model, 4,000), `TOKENS_PER_DAY` (each model), `VIDEO_UNITS_PER_DAY` | Your own caps, kept below the free limits |
+| `TOKENS_PER_MINUTE` (text model, 7,800), `VISION_TOKENS_PER_MINUTE` (picture model, 5,300), `TOKENS_PER_DAY` (each model), `VIDEO_UNITS_PER_DAY` | Your own caps, kept below the free limits |
 | `LLM_BASE_URL`, `TEXT_MODEL`, `VISION_MODEL`, `TEXT_REASONING`, `VISION_REASONING` | Which models the agents use |
 | `FRONTEND_REPO`, `API_PORT`, `WEB_PORT` | Where the web app comes from, and the ports |
 
@@ -234,7 +234,7 @@ The login cookie decides the brand. Anything of another brand is a 404.
 | Hard budget | Video in GPU-seconds, agents in tokens. "Is there room?" and "book it" happen in one `BEGIN IMMEDIATE` transaction, before the call | `test_r3_budget.py` |
 | Crash and resume | Every step is saved; a clip is renamed into place only when complete; a video job's id is saved before the job is sent, and one clip at a time is booked | `test_r4_resume.py` (kills the real process) |
 | Provider failure or 429 | 3 attempts, waiting 2 s then 8 s, or as the provider asks. A video try that may have cost a clip is not repeated. Then cheap motion or "needs a person" | `test_r5_fallback.py`, `test_video_costs.py` |
-| Critic catches a change | Two clips that must fail, one that must pass, with the real model. **Not run live yet** | `scripts/critic_example.py` |
+| Critic catches a change | Three clips that must fail (two are real Wan clips), one that must pass, with the real model. Run live on 2026-12-24: 4 of 4 right | `scripts/critic_example.py`, answers in [evidence/critic](evidence/critic/result.json) |
 | Every AI call is logged | The booking row is the log row | `test_r7_logging.py` |
 
 ```bash
@@ -253,12 +253,26 @@ After a change in `app/models`, make its migration. The app applies it at the ne
 
 | File | Shows |
 |---|---|
-| [evidence/tests.txt](evidence/tests.txt) | Output of all 144 tests, rules 1 to 5 included |
+| [evidence/tests.txt](evidence/tests.txt) | Output of all 153 tests, rules 1 to 5 included |
 | [evidence/sample_reel_FAKE.mp4](evidence/sample_reel_FAKE.mp4) | One finished reel from fake AI mode: real voice, captions, music and editing, no AI video |
 | [evidence/five_reels_FAKE_frames.jpg](evidence/five_reels_FAKE_frames.jpg) | One frame a second from the five reels of a fake-mode batch |
 | [evidence/crash_and_resume.txt](evidence/crash_and_resume.txt) | Log of a backend killed in the middle of a clip, then resumed. No clip was sent twice |
 
-The five live reels and the live critic example are added after the first live batch.
+### The five live reels
+
+Made in one live batch on 2026-12-24, in 5 minutes. It is the batch in the screen recording. The video files are not in this repo: they are handed in together with the recording.
+
+| Reel | Real AI video | Budget agent's score |
+|---|---|---|
+| High Top Sneakers | Hook | 8 - 4 = 4 |
+| Women's T-shirt | Hook | 5 - 3 = 2 |
+| Black Sunnies | Hero | 6 - 5 = 1 |
+| Puffer Jacket | None, free motion | Did not ask |
+| Beanie | None, free motion | Did not ask. Its hero shot was redone after a comment |
+
+The critic checked and passed all 16 clips, the three AI videos included.
+
+An earlier live batch the same day showed real drift: a shoe that disappeared and an invented label. That is why the camera may now only move straight closer, and why the critic counts the items in every frame.
 
 ## Good to know
 

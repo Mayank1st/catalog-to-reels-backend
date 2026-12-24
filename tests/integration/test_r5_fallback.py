@@ -168,3 +168,5 @@ def test_real_adapters_read_refusals(status, headers, final, wait):
         check_response(httpx.Response(status, json={}, headers=headers))
     assert caught.value.final == final
     assert caught.value.retry_after == wait
+    if status == 429:
+        assert str(caught.value) == ("today's free limit is used up" if final else "429 too many requests")

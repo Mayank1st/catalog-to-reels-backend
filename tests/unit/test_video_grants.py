@@ -51,5 +51,15 @@ def test_a_reel_gives_its_clip_to_its_best_shot():
     assert get_winners({1: (6, 4), 2: (9, 2), 3: (7, 4)}) == [2]
 
 
-def test_no_clip_when_the_risk_is_as_high_as_the_value():
-    assert get_winners({2: (4, 4), 5: (3, 6)}) == []
+def test_the_best_two_get_a_clip_whatever_their_score():
+    """Seen live on 2026-12-24: all three wishes scored below 0, and the batch had no real video."""
+    assert get_winners({2: (2, 3), 5: (4, 6), 8: (3, 7)}) == [2, 5]
+
+
+def test_the_third_clip_needs_a_value_above_its_risk():
+    assert get_winners({2: (6, 3), 5: (5, 5), 8: (7, 8)}) == [2, 5]
+    assert get_winners({2: (6, 3), 5: (5, 4), 8: (8, 7)}) == [2, 5, 8]
+
+
+def test_a_shot_that_did_not_ask_never_gets_a_clip():
+    assert get_winners({2: (3, 6)}) == [2]

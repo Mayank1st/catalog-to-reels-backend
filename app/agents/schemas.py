@@ -43,6 +43,9 @@ class Decisions(BaseModel):
 
 
 class Verdict(BaseModel):
+    # The model writes its answer in this order. Counting first makes it look at every frame
+    items_in_photo: int
+    items_in_frames: list[int]
     verdict: Literal["same", "changed", "unsure"]
     shape_ok: bool
     colour_ok: bool

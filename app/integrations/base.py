@@ -17,6 +17,7 @@ class Limits:
     unit: str  # for example "tokens"
     per_day: float | None = None
     per_minute: float | None = None
+    usage_is_exact: bool = True  # False: the service counts more than its usage numbers say
 
 
 @dataclass
@@ -53,7 +54,10 @@ def check_response(response: httpx.Response) -> None:
     if status == 429:
         wait = _read_retry_after(response)
         is_day_limit = wait > MAX_WAIT  # so long a wait means that the day's limit is used up
-        raise NotRun("429 too many requests", retry_after=wait, final=is_day_limit)
+        reason = "429 too many requests"
+        if is_day_limit:
+            reason = "today's free limit is used up"
+        raise NotRun(reason, retry_after=wait, final=is_day_limit)
     if status in (400, 401, 403, 404, 413):
         raise NotRun(f"refused with HTTP {status}", final=True)
     if status == 503:

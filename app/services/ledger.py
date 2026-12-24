@@ -235,9 +235,9 @@ def _run_attempt(row: AiCall, request: CallRequest, call_provider: CallProvider)
         _finish_row(row, "failed", error=error)
         return Outcome(error=error, can_retry=not request.scarce)
 
-    # Tokens were booked as an estimate. Now the real number is known
+    # Tokens were booked as an estimate. Now the real number is known, if the service counts that way
     units = row.units
-    if tokens and request.limits.unit == "tokens":
+    if tokens and request.limits.usage_is_exact:
         units = tokens
     _finish_row(row, "succeeded", result=result, tokens=tokens, units=units)
     return Outcome(result=result)

@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     hf_token: str = ""
 
-    # Any OpenAI-compatible service. Leave a REASONING value empty in .env to not send it.
+    # Groq, or any service with the same API. Leave a REASONING value empty in .env to not send it.
     llm_base_url: str = "https://api.groq.com/openai/v1"  # no slash at the end
     text_model: str = "openai/gpt-oss-120b"  # planner, budget
     vision_model: str = "qwen/qwen3.8-27b"  # director, critic
@@ -31,12 +31,15 @@ class Settings(BaseSettings):
     tokens_per_day: int = 195_000  # for each model; Groq gives 200K a day and 8K a minute
     tokens_per_minute: int = 7_800  # the text model
     # Half of what Groq gives: its docs count 2,048 tokens for any picture, and we cannot see which number its limiter uses
-    vision_tokens_per_minute: int = 4_000
+    # Room for one critic call or two director calls. Seen live: Groq refuses the third director call
+    vision_tokens_per_minute: int = 5_300
 
     # The app's own rules. Not in .env.example, because they are not meant to change between machines
+    critic_units: int = 5_000  # tokens one critic call takes from the day's limit, about
     clip_units: int = 45  # GPU-seconds one 3.5 s clip reserves
     clip_seconds: float = 3.5
     video_shots_per_batch: int = 3
+    sure_video_shots_per_batch: int = 2  # the best shots get a clip whatever their score
     video_redos_per_batch: int = 2
     max_attempts: int = 3
 

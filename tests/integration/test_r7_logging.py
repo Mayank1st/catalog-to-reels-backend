@@ -7,7 +7,7 @@ from app.core.exceptions import BadResponse
 from app.integrations import fakes
 from conftest import ROOT, finished, provider_calls, start
 
-# What keys of Google, Hugging Face and OpenAI-like services look like
+# What keys of Google, Hugging Face and similar services look like
 KEY = re.compile(
     r"AIza[0-9A-Za-z_-]{30,}"
     r"|AQ\.[0-9A-Za-z_-]{30,}"

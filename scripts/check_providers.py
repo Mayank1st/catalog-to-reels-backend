@@ -47,10 +47,8 @@ def check_vision_model(stage: Stage) -> None:
         photo=PHOTO,
         frames=frames.critic_frames(clip, FOLDER / "frames"),
     )
-    print(f"OK vision ({settings.vision_model}): an unchanged product was judged {verdict.verdict!r}")
+    print(f"OK vision: an unchanged product was judged {verdict.verdict!r}")
     print(f"   Groq says {llm.Text.left or 'nothing about'} tokens are left this minute.")
-    print("   If that is more than 4000, it counts pictures by size as we do: set")
-    print("   VISION_TOKENS_PER_MINUTE=7800 in .env, and a batch takes about 10 minutes instead of 18.")
 
 
 def check_text_model() -> None:
@@ -110,7 +108,7 @@ def main() -> int:
         check_vision_model(stage)
         check_text_model()
     except CallFailed as error:
-        print(f"FAILED groq: {error}\nNo video clip was spent.")
+        print(f"FAILED: {error}\nNo video clip was spent.")
         return 1
 
     if "groq" in options:
