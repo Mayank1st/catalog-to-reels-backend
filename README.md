@@ -253,7 +253,7 @@ After a change in `app/models`, make its migration. The app applies it at the ne
 
 | File | Shows |
 |---|---|
-| [evidence/tests.txt](evidence/tests.txt) | Output of all 139 tests, rules 1 to 5 included |
+| [evidence/tests.txt](evidence/tests.txt) | Output of all 144 tests, rules 1 to 5 included |
 | [evidence/sample_reel_FAKE.mp4](evidence/sample_reel_FAKE.mp4) | One finished reel from fake AI mode: real voice, captions, music and editing, no AI video |
 | [evidence/five_reels_FAKE_frames.jpg](evidence/five_reels_FAKE_frames.jpg) | One frame a second from the five reels of a fake-mode batch |
 | [evidence/crash_and_resume.txt](evidence/crash_and_resume.txt) | Log of a backend killed in the middle of a clip, then resumed. No clip was sent twice |

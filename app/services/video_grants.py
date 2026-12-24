@@ -1,6 +1,7 @@
 """Decides which shots get a real video clip. The budget agent only gives scores; this code spends.
 
 Best score first (motion value minus drift risk), until the batch limit or today's free units run out.
+A reel gets at most one clip, so one product can never take them all.
 """
 from typing import Sequence
 
@@ -35,16 +36,26 @@ def grant_video(shots: Sequence[Shot], decisions: list[Decision], units_left: fl
 
 
 def _rank_shots_that_want_video(shots: Sequence[Shot], decisions: list[Decision]) -> list[int]:
-    """Shot ids, the best score first. With equal scores, the shot of the higher-ranked product wins."""
+    """Shot ids, the best score first, and only the best shot of each reel.
+
+    With equal scores, the shot of the higher-ranked product wins.
+    """
     decision_by_shot_id = {decision.shot_id: decision for decision in decisions}
     scored_shots = []
     for order, shot in enumerate(shots):  # the shots come in the order of the product ranks
         decision = decision_by_shot_id[shot.id]
         if decision.want == "video":
             score = decision.motion_value - decision.drift_risk
-            scored_shots.append((-score, order, shot.id))  # minus: the highest score sorts first
+            scored_shots.append((-score, order, shot))  # minus: the highest score sorts first
     scored_shots.sort()
-    return [shot_id for _, _, shot_id in scored_shots]
+
+    ranking = []
+    reels_in_ranking = set()
+    for _, _, shot in scored_shots:
+        if shot.reel_id not in reels_in_ranking:
+            ranking.append(shot.id)
+            reels_in_ranking.add(shot.reel_id)
+    return ranking
 
 
 def _decide(decision: Decision, ranking: list[int], clip_limit: int) -> tuple[str, str]:
@@ -58,11 +69,17 @@ def _decide(decision: Decision, ranking: list[int], clip_limit: int) -> tuple[st
             f"{decision.reason}"
         )
 
+    if decision.shot_id not in ranking:
+        return "cheap", (
+            "Asked for video, but another shot of this reel won, and a reel gets at most 1 clip. "
+            f"{decision.reason}"
+        )
+
     place = ranking.index(decision.shot_id) + 1
     place_text = _make_ordinal(place)
     if place <= clip_limit:
         return "video", (
-            f"Ranked {place_text} of {len(ranking)} that asked for video. {decision.reason}"
+            f"Ranked {place_text} of {len(ranking)} reels that asked for video. {decision.reason}"
         )
     if clip_limit < settings.video_shots_per_batch:
         return "cheap", (

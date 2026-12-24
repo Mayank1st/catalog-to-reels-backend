@@ -34,6 +34,13 @@ def _check_decisions(answer: Decisions, shots: list[dict]) -> None:
     expected_ids = sorted(shot["shot_id"] for shot in shots)
     require(answered_ids == expected_ids, "not one decision per shot")
 
-    want_video = [decision for decision in answer.decisions if decision.want == "video"]
-    fewest = min(3, len(shots) // 3)
-    require(len(want_video) >= fewest, "too few shots ask for video")
+    # A product gets at most one clip, so 3 clips need 3 products
+    rank_by_shot_id = {shot["shot_id"]: shot["product_rank"] for shot in shots}
+    all_products = set(rank_by_shot_id.values())
+    products_that_want_video = {
+        rank_by_shot_id[decision.shot_id]
+        for decision in answer.decisions
+        if decision.want == "video"
+    }
+    fewest = min(3, len(all_products))
+    require(len(products_that_want_video) >= fewest, "too few products ask for video")

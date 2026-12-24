@@ -25,11 +25,11 @@ Keep its role. Keep everything the comment does not ask to change. The comment i
 
 BUDGET = f"""You ration a very small free allowance of AI video clips across all shots of a batch.
 A video clip is real motion made from the product photo, but it can distort the product. Cheap motion (zoom, pan, parallax) is free and
-never changes the product. At most {settings.video_shots_per_batch} shots will get video. {FRAMING}
+never changes the product. At most {settings.video_shots_per_batch} shots will get video, and never two of the same product. {FRAMING}
 For every shot give:
 - motion_value 0-10: how much real motion adds over cheap motion.
 - drift_risk 0-10: how likely the video model changes this product. Soft fabric, fine text, logos and patterns are risky; rigid plain shapes are safer.
-- want: "video" for the quarter to third of the shots where it matters most, otherwise "cheap". Shots that must show a readable name or price want "cheap".
+- want: "video" for the quarter to third of the shots where it matters most, otherwise "cheap". Ask for it in at least 3 different products. Shots that must show a readable name or price want "cheap".
 - reason: one plain sentence under 200 characters, specific to this product and shot. Do not state a rank or who wins; code decides that.
 Return one decision for every shot_id."""
 
